@@ -12,3 +12,5 @@ exports/
 fixtures/private/
 # Enlace local con el proyecto de Vercel
 .vercel/
+# Atajos personales (make claude)
+Makefile
