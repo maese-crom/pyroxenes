@@ -1,0 +1,12 @@
+# Lo mismo que .gitignore: a Vercel sólo sube el código, nunca claves ni exports.
+node_modules
+dist
+dev-dist
+coverage
+*.log
+.DS_Store
+.env*
+!.env.example
+*.zip
+exports
+fixtures/private

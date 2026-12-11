@@ -10,3 +10,5 @@ coverage/
 *.zip
 exports/
 fixtures/private/
+# Enlace local con el proyecto de Vercel
+.vercel/
