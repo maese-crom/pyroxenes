@@ -3,6 +3,7 @@ import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
 import { onChatAction } from '../core/chatEvents'
 import type { ChatData } from '../core/chatStore'
 import { dateChipLabel, dayKey, timeLabel } from '../core/dates'
+import { l10n, locale } from '../core/i18n'
 import { buildItems, itemIndexOf, type Item } from '../core/items'
 import { useDark, type Skin } from '../core/prefs'
 import { chatPath, go } from '../core/router'
@@ -31,6 +32,55 @@ import {
 } from './icons'
 import { Menu, type MenuItem } from './Menu'
 import { doodleUrl } from './wallpaper'
+
+const S = l10n({
+  es: {
+    contactInfo: 'Info. del contacto',
+    viewContact: 'Ver contacto',
+    search: 'Buscar',
+    goToDate: 'Ir a una fecha',
+    goToFirst: 'Ir al primer mensaje',
+    media: 'Multimedia, enlaces y docs',
+    settings: 'Ajustes de la recreación',
+    closeSearch: 'Cerrar búsqueda',
+    searchPh: 'Buscar...',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    back: 'Atrás',
+    iosSub: 'toca aquí para ver la info. del contacto',
+    menu: 'Menú',
+    toBottom: 'Ir al final',
+    typeMessage: 'Escribe un mensaje',
+    message: 'Mensaje',
+    close: 'Cerrar',
+    searchMessages: 'Buscar mensajes',
+    searchHint: 'Buscar mensajes con este contacto.',
+    noResults: 'No se encontraron mensajes.',
+  },
+  en: {
+    contactInfo: 'Contact info',
+    viewContact: 'View contact',
+    search: 'Search',
+    goToDate: 'Go to date',
+    goToFirst: 'Go to first message',
+    media: 'Media, links, and docs',
+    settings: 'Recreation settings',
+    closeSearch: 'Close search',
+    searchPh: 'Search...',
+    previous: 'Previous',
+    next: 'Next',
+    back: 'Back',
+    iosSub: 'tap here for contact info',
+    menu: 'Menu',
+    toBottom: 'Scroll to bottom',
+    typeMessage: 'Type a message',
+    message: 'Message',
+    close: 'Close',
+    searchMessages: 'Search messages',
+    searchHint: 'Search for messages with this contact.',
+    noResults: 'No messages found.',
+  },
+})
 
 const VList = Virtuoso<Item>
 
@@ -189,12 +239,12 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
   )
 
   const menu: MenuItem[] = [
-    { label: skin === 'web' ? 'Info. del contacto' : 'Ver contacto', onClick: () => go(chatPath(chat.id, 'info')) },
-    { label: 'Buscar', onClick: () => setSearchOpen(true) },
-    { label: 'Ir a una fecha', onClick: openDatePicker },
-    { label: 'Ir al primer mensaje', onClick: () => vref.current?.scrollToIndex({ index: 0, align: 'start' }) },
-    { label: 'Multimedia, enlaces y docs', onClick: () => go(chatPath(chat.id, 'media/multimedia')) },
-    { label: 'Ajustes de la recreación', onClick: () => go(chatPath(chat.id, 'ajustes')) },
+    { label: skin === 'web' ? S().contactInfo : S().viewContact, onClick: () => go(chatPath(chat.id, 'info')) },
+    { label: S().search, onClick: () => setSearchOpen(true) },
+    { label: S().goToDate, onClick: openDatePicker },
+    { label: S().goToFirst, onClick: () => vref.current?.scrollToIndex({ index: 0, align: 'start' }) },
+    { label: S().media, onClick: () => go(chatPath(chat.id, 'media/multimedia')) },
+    { label: S().settings, onClick: () => go(chatPath(chat.id, 'ajustes')) },
   ]
 
   const wallpaper = blobUrl(chat.wallpaper)
@@ -210,13 +260,13 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
       <section className="chat" style={bgStyle}>
         {searchOpen && skin !== 'web' ? (
           <header className="chat-head searching">
-            <button className="ic" onClick={closeSearch} aria-label="Cerrar búsqueda">
+            <button className="ic" onClick={closeSearch} aria-label={S().closeSearch}>
               <IcBack />
             </button>
             <input
               className="search-input"
               autoFocus
-              placeholder="Buscar..."
+              placeholder={S().searchPh}
               value={query}
               onChange={(e) => onQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
@@ -227,20 +277,20 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
                 {hit >= 0 ? matches.length - hit : 0}/{matches.length}
               </span>
             )}
-            <button className="ic" onClick={openDatePicker} aria-label="Ir a una fecha">
+            <button className="ic" onClick={openDatePicker} aria-label={S().goToDate}>
               <IcCalendar size={22} />
             </button>
-            <button className="ic" disabled={!matches.length} onClick={submitSearch} aria-label="Anterior">
+            <button className="ic" disabled={!matches.length} onClick={submitSearch} aria-label={S().previous}>
               <IcUp />
             </button>
-            <button className="ic" disabled={!matches.length || hit < 0} onClick={() => goHit(hit + 1)} aria-label="Siguiente">
+            <button className="ic" disabled={!matches.length || hit < 0} onClick={() => goHit(hit + 1)} aria-label={S().next}>
               <IcDown />
             </button>
           </header>
         ) : (
           <header className="chat-head">
             {skin !== 'web' && (
-              <button className="ic back" onClick={onBack} aria-label="Atrás">
+              <button className="ic back" onClick={onBack} aria-label={S().back}>
                 {skin === 'ios' ? <IcChevronLeft size={34} /> : <IcBack />}
               </button>
             )}
@@ -248,7 +298,7 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
               <Avatar blob={chat.avatar} size={40} group={chat.isGroup} />
               <span className="head-text">
                 <span className="head-name">{name}</span>
-                {(sub || skin === 'ios') && <span className="head-sub">{sub || 'toca aquí para ver la info. del contacto'}</span>}
+                {(sub || skin === 'ios') && <span className="head-sub">{sub || S().iosSub}</span>}
               </span>
             </button>
             <div className="head-actions">
@@ -258,7 +308,7 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
                     <IcVideo size={22} />
                     <IcDown size={18} />
                   </span>
-                  <button className="ic" onClick={() => setSearchOpen(true)} aria-label="Buscar">
+                  <button className="ic" onClick={() => setSearchOpen(true)} aria-label={S().search}>
                     <IcSearch />
                   </button>
                 </>
@@ -273,7 +323,7 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
                 </>
               )}
               {skin !== 'ios' && (
-                <button className="ic" onClick={() => setMenuOpen(true)} aria-label="Menú">
+                <button className="ic" onClick={() => setMenuOpen(true)} aria-label={S().menu}>
                   <IcMore />
                 </button>
               )}
@@ -311,7 +361,7 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
             <button
               className="fab-down"
               onClick={() => vref.current?.scrollToIndex({ index: items.length - 1, align: 'end', behavior: 'smooth' })}
-              aria-label="Ir al final"
+              aria-label={S().toBottom}
             >
               <IcDoubleDown size={22} />
             </button>
@@ -377,7 +427,7 @@ function InputBar({ skin }: { skin: Skin }) {
           <span className="ic">
             <IcEmoji />
           </span>
-          <span className="input-ph">Escribe un mensaje</span>
+          <span className="input-ph">{S().typeMessage}</span>
           <span className="ic">
             <IcMic />
           </span>
@@ -391,7 +441,7 @@ function InputBar({ skin }: { skin: Skin }) {
         <span className="ic">
           <IcEmoji />
         </span>
-        <span className="input-ph">Mensaje</span>
+        <span className="input-ph">{S().message}</span>
         <span className="ic rot">
           <IcAttach />
         </span>
@@ -422,25 +472,25 @@ function WebSearchPanel(props: {
   return (
     <aside className="drawer search-drawer">
       <header className="drawer-head">
-        <button className="ic" onClick={props.onClose} aria-label="Cerrar">
+        <button className="ic" onClick={props.onClose} aria-label={S().close}>
           <IcClose />
         </button>
-        <span>Buscar mensajes</span>
+        <span>{S().searchMessages}</span>
       </header>
       <div className="drawer-search">
-        <button className="ic" onClick={props.onDate} aria-label="Ir a una fecha">
+        <button className="ic" onClick={props.onDate} aria-label={S().goToDate}>
           <IcCalendar size={20} />
         </button>
-        <input autoFocus placeholder="Buscar..." value={props.query} onChange={(e) => props.onQuery(e.target.value)} />
+        <input autoFocus placeholder={S().searchPh} value={props.query} onChange={(e) => props.onQuery(e.target.value)} />
       </div>
       <div className="drawer-body">
-        {!props.query && <p className="drawer-hint">Buscar mensajes con {''}este contacto.</p>}
-        {props.query && !results.length && <p className="drawer-hint">No se encontraron mensajes.</p>}
+        {!props.query && <p className="drawer-hint">{S().searchHint}</p>}
+        {props.query && !results.length && <p className="drawer-hint">{S().noResults}</p>}
         {results.map((id) => {
           const m = byId.get(id)!
           return (
             <button key={id} className="search-hit" onClick={() => props.onPick(id)}>
-              <span className="hit-date">{new Date(m.ts).toLocaleDateString('es-ES')}</span>
+              <span className="hit-date">{new Date(m.ts).toLocaleDateString(locale())}</span>
               <span className="hit-text">
                 {m.author === props.me && <span className="hit-tick">✓✓ </span>}
                 <HitSnippet text={m.text ?? ''} query={props.query} />

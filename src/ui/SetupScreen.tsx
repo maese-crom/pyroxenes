@@ -1,13 +1,40 @@
 import { useState } from 'react'
 import { updateChat, type ChatData } from '../core/chatStore'
 import { longDate } from '../core/dates'
+import { l10n, num } from '../core/i18n'
 import { chatPath, go } from '../core/router'
 import { Avatar } from './Avatar'
 import { PhotoPicker } from './PhotoPicker'
 
+const S = l10n({
+  es: {
+    loaded: 'Conversación cargada',
+    summary: (n: number, from: string, to: string) => `${num(n)} mensajes, del ${from} al ${to}.`,
+    missing: (n: number) => ` ${num(n)} archivos no venían en el export y se mostrarán como «no disponible».`,
+    whoAreYou: '¿Quién eres tú en esta conversación?',
+    whoHint: 'Tus mensajes aparecerán a la derecha, en verde, como en tu WhatsApp.',
+    contactName: '¿Cómo se llama el contacto?',
+    contactHint: 'El nombre que aparece arriba del chat, tal y como lo tenías guardado.',
+    contactPhoto: 'Foto del contacto',
+    open: 'Abrir conversación',
+  },
+  en: {
+    loaded: 'Conversation loaded',
+    summary: (n: number, from: string, to: string) => `${num(n)} messages, from ${from} to ${to}.`,
+    missing: (n: number) => ` ${num(n)} files weren't included in the export and will show as “unavailable”.`,
+    whoAreYou: 'Who are you in this conversation?',
+    whoHint: 'Your messages will appear on the right, in green, like in your WhatsApp.',
+    contactName: "What's the contact's name?",
+    contactHint: 'The name shown at the top of the chat, the way you had it saved.',
+    contactPhoto: 'Contact photo',
+    open: 'Open conversation',
+  },
+})
+
 /** Tras importar: quién soy, cómo se llama el contacto y su foto. */
 export function SetupScreen({ data }: { data: ChatData }) {
   const { chat } = data
+  const t = S()
   const [me, setMe] = useState(chat.me ?? chat.participants[0] ?? null)
   const others = chat.participants.filter((p) => p !== me)
   const [name, setName] = useState(chat.contactName)
@@ -27,19 +54,14 @@ export function SetupScreen({ data }: { data: ChatData }) {
   return (
     <div className="setup">
       <div className="setup-card">
-        <h1>Conversación cargada</h1>
+        <h1>{t.loaded}</h1>
         <p className="setup-summary">
-          {chat.count.toLocaleString('es-ES')} mensajes, del {longDate(chat.firstTs)} al {longDate(chat.lastTs)}.
-          {chat.missingMedia > 0 && (
-            <>
-              {' '}
-              {chat.missingMedia.toLocaleString('es-ES')} archivos no venían en el export y se mostrarán como «no disponible».
-            </>
-          )}
+          {t.summary(chat.count, longDate(chat.firstTs), longDate(chat.lastTs))}
+          {chat.missingMedia > 0 && t.missing(chat.missingMedia)}
         </p>
 
-        <h2>¿Quién eres tú en esta conversación?</h2>
-        <p className="setup-hint">Tus mensajes aparecerán a la derecha, en verde, como en tu WhatsApp.</p>
+        <h2>{t.whoAreYou}</h2>
+        <p className="setup-hint">{t.whoHint}</p>
         <div className="setup-people">
           {chat.participants.map((p) => (
             <button key={p} className={`person ${p === me ? 'on' : ''}`} onClick={() => pickMe(p)}>
@@ -51,8 +73,8 @@ export function SetupScreen({ data }: { data: ChatData }) {
 
         {!chat.isGroup && (
           <>
-            <h2>¿Cómo se llama el contacto?</h2>
-            <p className="setup-hint">El nombre que aparece arriba del chat, tal y como lo tenías guardado.</p>
+            <h2>{t.contactName}</h2>
+            <p className="setup-hint">{t.contactHint}</p>
             <input
               className="field"
               value={name}
@@ -64,14 +86,14 @@ export function SetupScreen({ data }: { data: ChatData }) {
           </>
         )}
 
-        <h2>Foto del contacto</h2>
+        <h2>{t.contactPhoto}</h2>
         <div className="setup-photo">
           <Avatar blob={avatar} size={72} group={chat.isGroup} />
           <PhotoPicker value={avatar} onChange={setAvatar} />
         </div>
 
         <button className="btn-primary wide" onClick={() => void finish()} disabled={!me}>
-          Abrir conversación
+          {t.open}
         </button>
       </div>
     </div>

@@ -29,3 +29,6 @@ export function callRecord(text: string): CallRecord | null {
 
 /** La llamada no se contestó: para quien la recibió es una llamada perdida. */
 export const isNoAnswer = (detail?: string) => !!detail && NO_ANSWER.test(detail.trim())
+
+/** La llamada falló («Error en la llamada»). */
+export const isCallError = (detail?: string) => !!detail && CALL_ERROR.test(detail.trim())

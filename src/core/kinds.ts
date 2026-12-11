@@ -1,3 +1,4 @@
+import { resolveLang } from './i18n'
 import type { Kind } from './types'
 
 const IMAGE = new Set(['jpg', 'jpeg', 'png', 'gif', 'heic', 'heif', 'bmp', 'avif'])
@@ -105,5 +106,6 @@ export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
   const mb = bytes / (1024 * 1024)
-  return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} MB`
+  const dec = resolveLang() === 'es' ? ',' : '.'
+  return `${mb < 10 ? mb.toFixed(1).replace('.', dec) : Math.round(mb)} MB`
 }

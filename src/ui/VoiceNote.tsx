@@ -2,10 +2,13 @@ import { useMemo, type PointerEvent, type ReactNode } from 'react'
 import { cycleRate, placeholderWave, seek, toggle, usePlayer, useWave } from '../core/audio'
 import { durationLabel } from '../core/dates'
 import { mediaKey } from '../core/db'
+import { l10n, resolveLang } from '../core/i18n'
 import type { Msg } from '../core/types'
 import { Avatar } from './Avatar'
 import { useChatCtx } from './chatContext'
 import { IcHeadset, IcMic, IcPause, IcPlay } from './icons'
+
+const S = l10n({ es: { speed: 'Velocidad' }, en: { speed: 'Playback speed' } })
 
 /** Nota de voz (o audio adjunto) con forma de onda, velocidad y avance. */
 export function VoiceNote({ m, mine, meta }: { m: Msg; mine: boolean; meta: ReactNode }) {
@@ -32,8 +35,8 @@ export function VoiceNote({ m, mine, meta }: { m: Msg; mine: boolean; meta: Reac
   const avatarBlob = mine ? ctx.chat.myAvatar : ctx.chat.isGroup ? undefined : ctx.chat.avatar
 
   const side = playing ? (
-    <button className="v-rate" onClick={cycleRate} aria-label="Velocidad">
-      {String(p.rate).replace('.', ',')}×
+    <button className="v-rate" onClick={cycleRate} aria-label={S().speed}>
+      {resolveLang() === 'es' ? String(p.rate).replace('.', ',') : p.rate}×
     </button>
   ) : isVoice ? (
     <span className="v-avatar">

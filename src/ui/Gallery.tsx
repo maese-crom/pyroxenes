@@ -4,6 +4,7 @@ import { emitChatAction } from '../core/chatEvents'
 import type { ChatData } from '../core/chatStore'
 import { durationLabel, fullDateTime, monthLabel } from '../core/dates'
 import { mediaKey } from '../core/db'
+import { l10n } from '../core/i18n'
 import { formatSize } from '../core/kinds'
 import { useMediaUrl } from '../core/mediaStore'
 import type { Skin } from '../core/prefs'
@@ -13,12 +14,33 @@ import { DocIcon } from './Bubbles'
 import { IcLink, IcPause, IcPlay, IcVideo } from './icons'
 import { Panel } from './Panel'
 
-const TABS = [
-  ['multimedia', 'Multimedia'],
-  ['audios', 'Audios'],
-  ['docs', 'Docs'],
-  ['enlaces', 'Enlaces'],
-] as const
+const S = l10n({
+  es: {
+    tabs: { multimedia: 'Multimedia', audios: 'Audios', docs: 'Docs', enlaces: 'Enlaces' },
+    you: 'Tú',
+    noMedia: 'No hay fotos ni vídeos.',
+    pause: 'Pausar',
+    play: 'Reproducir',
+    viewInChat: 'Ver en el chat',
+    noAudio: 'No hay audios.',
+    noDocs: 'No hay documentos.',
+    noLinks: 'No hay enlaces.',
+  },
+  en: {
+    tabs: { multimedia: 'Media', audios: 'Audio', docs: 'Docs', enlaces: 'Links' },
+    you: 'You',
+    noMedia: 'No photos or videos.',
+    pause: 'Pause',
+    play: 'Play',
+    viewInChat: 'Show in chat',
+    noAudio: 'No audio.',
+    noDocs: 'No documents.',
+    noLinks: 'No links.',
+  },
+})
+
+/** Pestañas (el id va en la URL: no se traduce). */
+const TABS = ['multimedia', 'audios', 'docs', 'enlaces'] as const
 
 const URL_RE = /(?:https?:\/\/|www\.)[^\s<]*[^\s<.,:;"')\]!?]/gi
 
@@ -70,14 +92,15 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
     back(chatPath(chat.id))
     setTimeout(() => emitChatAction(chat.id, { type: 'jump', msgId: id }), 80)
   }
-  const who = (m: Msg) => (m.author === chat.me ? 'Tú' : (m.author ?? ''))
+  const t = S()
+  const who = (m: Msg) => (m.author === chat.me ? t.you : (m.author ?? ''))
 
   return (
     <Panel skin={skin} title={chat.contactName || chat.title} onClose={() => back(chatPath(chat.id))} className="gallery">
       <nav className="tabs">
-        {TABS.map(([id, label]) => (
+        {TABS.map((id) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(chatPath(chat.id, `media/${id}`), true)}>
-            {label}
+            {t.tabs[id]}
           </button>
         ))}
       </nav>
@@ -95,7 +118,7 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
             </section>
           ))
         ) : (
-          <p className="empty">No hay fotos ni vídeos.</p>
+          <p className="empty">{t.noMedia}</p>
         ))}
 
       {tab === 'audios' &&
@@ -105,7 +128,7 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
               const playing = p.key === mediaKey(chat.id, m.file!) && p.playing
               return (
                 <li key={m.id} className="g-item">
-                  <button className="g-play" onClick={() => toggle(chat.id, m.file!)} aria-label={playing ? 'Pausar' : 'Reproducir'}>
+                  <button className="g-play" onClick={() => toggle(chat.id, m.file!)} aria-label={playing ? t.pause : t.play}>
                     {playing ? <IcPause /> : <IcPlay />}
                   </button>
                   <span className="g-main">
@@ -115,14 +138,14 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
                     <span className="g-sub">{fullDateTime(m.ts)}</span>
                   </span>
                   <button className="btn-link" onClick={() => goToMsg(m.id)}>
-                    Ver en el chat
+                    {t.viewInChat}
                   </button>
                 </li>
               )
             })}
           </ul>
         ) : (
-          <p className="empty">No hay audios.</p>
+          <p className="empty">{t.noAudio}</p>
         ))}
 
       {tab === 'docs' &&
@@ -141,14 +164,14 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
                     </span>
                   </span>
                   <button className="btn-link" onClick={() => goToMsg(m.id)}>
-                    Ver en el chat
+                    {t.viewInChat}
                   </button>
                 </li>
               )
             })}
           </ul>
         ) : (
-          <p className="empty">No hay documentos.</p>
+          <p className="empty">{t.noDocs}</p>
         ))}
 
       {tab === 'enlaces' &&
@@ -164,13 +187,13 @@ export function Gallery({ data, skin, tab }: { data: ChatData; skin: Skin; tab: 
                   <span className="g-sub">{fullDateTime(m.ts)}</span>
                 </a>
                 <button className="btn-link" onClick={() => goToMsg(m.id)}>
-                  Ver en el chat
+                  {t.viewInChat}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="empty">No hay enlaces.</p>
+          <p className="empty">{t.noLinks}</p>
         ))}
     </Panel>
   )

@@ -1,4 +1,10 @@
 import { useRef } from 'react'
+import { l10n } from '../core/i18n'
+
+const S = l10n({
+  es: { pick: 'Elegir foto', change: 'Cambiar', remove: 'Quitar' },
+  en: { pick: 'Choose photo', change: 'Change', remove: 'Remove' },
+})
 
 /** Formatos que cualquier navegador muestra: si la imagen ya cabe, se guarda tal cual. */
 const KEEP = /^image\/(jpeg|png|webp|gif)$/
@@ -10,7 +16,7 @@ const KEEP = /^image\/(jpeg|png|webp|gif)$/
 export function PhotoPicker({
   value,
   onChange,
-  label = 'Elegir foto',
+  label = S().pick,
   maxSize = 640,
   quality = 0.88,
 }: {
@@ -46,11 +52,11 @@ export function PhotoPicker({
   return (
     <span className="photo-picker">
       <button className="btn-secondary" onClick={() => input.current?.click()}>
-        {value ? 'Cambiar' : label}
+        {value ? S().change : label}
       </button>
       {value && (
         <button className="btn-link" onClick={() => onChange(undefined)}>
-          Quitar
+          {S().remove}
         </button>
       )}
       <input

@@ -1,4 +1,7 @@
 import type { SVGProps } from 'react'
+import { l10n } from '../core/i18n'
+
+const S = l10n({ es: { read: 'Leído' }, en: { read: 'Read' } })
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 
@@ -103,7 +106,7 @@ export const IcPoll = mk('M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9
 /** Doble check de "leído" (dibujado a medida, 16×11). */
 export function Ticks({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 11" width="16" height="11" className={className} aria-label="Leído" fill="currentColor">
+    <svg viewBox="0 0 16 11" width="16" height="11" className={className} aria-label={S().read} fill="currentColor">
       <path d="M11.07.66a.5.5 0 0 0-.7.08L5.03 7.6 2.65 5.35a.5.5 0 0 0-.7.02l-.32.34a.5.5 0 0 0 .02.7l3.03 2.86a.6.6 0 0 0 .87-.06L11.42 1.4a.5.5 0 0 0-.08-.7l-.27-.04z" />
       <path d="M15.07.66a.5.5 0 0 0-.7.08L9.03 7.6l-.62-.58-.66.85 1.03.98a.6.6 0 0 0 .87-.06L15.42 1.4a.5.5 0 0 0-.08-.7l-.27-.04z" />
     </svg>

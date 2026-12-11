@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useChatData, useChats, type ChatData } from './core/chatStore'
+import { l10n, useLang } from './core/i18n'
 import { getPrefs, setPrefs, useDark, usePrefs, useSkin, type Skin } from './core/prefs'
 import { back, chatPath, go, useRoute, type Route } from './core/router'
 import { ChatList } from './ui/ChatList'
@@ -14,6 +15,21 @@ import { Viewer } from './ui/Viewer'
 import { Avatar } from './ui/Avatar'
 
 let autoOpened = false
+
+const S = l10n({
+  es: {
+    nav: 'Navegación',
+    settings: 'Ajustes de la recreación',
+    pick: 'Elige una conversación de la lista para verla.',
+    local: 'Los mensajes se guardan sólo en este dispositivo.',
+  },
+  en: {
+    nav: 'Navigation',
+    settings: 'Recreation settings',
+    pick: 'Choose a conversation from the list to view it.',
+    local: 'Messages are stored only on this device.',
+  },
+})
 
 function Splash() {
   return (
@@ -40,9 +56,10 @@ function Secondary({ route, data, skin }: { route: Route; data: ChatData; skin: 
 function WebShell({ route, data }: { route: Route; data: ChatData | null | undefined }) {
   const chats = useChats()
   const me = data?.chat.myAvatar
+  const t = S()
   return (
     <div className="web-shell">
-      <nav className="rail" aria-label="Navegación">
+      <nav className="rail" aria-label={t.nav}>
         <div className="rail-top">
           <span className="rail-ic on" title="Chats">
             <IcChat size={22} />
@@ -60,7 +77,7 @@ function WebShell({ route, data }: { route: Route; data: ChatData | null | undef
         <div className="rail-bottom">
           <button
             className="rail-ic"
-            title="Ajustes de la recreación"
+            title={t.settings}
             onClick={() => {
               const id = route.chatId ?? chats?.[0]?.id
               if (id) go(chatPath(id, 'ajustes'))
@@ -89,9 +106,9 @@ function WebShell({ route, data }: { route: Route; data: ChatData | null | undef
         ) : (
           <div className="web-intro">
             <h2>Chats</h2>
-            <p>Elige una conversación de la lista para verla.</p>
+            <p>{t.pick}</p>
             <p className="web-intro-foot">
-              <IcLock size={12} /> Los mensajes se guardan sólo en este dispositivo.
+              <IcLock size={12} /> {t.local}
             </p>
           </div>
         )}
@@ -119,6 +136,7 @@ export function App() {
   const skin = useSkin()
   const dark = useDark()
   const prefs = usePrefs()
+  const lang = useLang()
   const route = useRoute()
   const chats = useChats()
   const data = useChatData(route.chatId)
@@ -154,11 +172,20 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color || (dark ? '#161717' : '#ffffff'))
   }, [dark, skin])
 
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
   let content: ReactNode
   if (chats === undefined) content = <Splash />
   else if (route.view === 'import' || chats.length === 0) content = <ImportScreen key={route.arg ?? ''} />
   else if (skin === 'web') content = <WebShell route={route} data={data} />
   else content = <MobileShell route={route} data={data} skin={skin} />
 
-  return <div className={`app skin-${skin} ${dark ? 'theme-dark' : 'theme-light'} fs-${prefs.fontSize}`}>{content}</div>
+  // `key={lang}`: al cambiar de idioma se vuelve a montar todo, también lo memorizado.
+  return (
+    <div key={lang} className={`app skin-${skin} ${dark ? 'theme-dark' : 'theme-light'} fs-${prefs.fontSize}`}>
+      {content}
+    </div>
+  )
 }

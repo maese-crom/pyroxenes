@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { isNoAnswer } from '../core/calls'
 import { useChats } from '../core/chatStore'
 import { durationLabel, listTimeLabel } from '../core/dates'
+import { l10n } from '../core/i18n'
 import type { Skin } from '../core/prefs'
 import { chatPath, go } from '../core/router'
 import type { ChatMeta } from '../core/types'
@@ -25,9 +26,57 @@ import {
 } from './icons'
 import { Menu } from './Menu'
 
+const S = l10n({
+  es: {
+    photo: 'Foto',
+    video: 'Vídeo',
+    document: 'Documento',
+    deletedMine: 'Eliminaste este mensaje.',
+    deletedTheirs: 'Se eliminó este mensaje.',
+    media: 'Multimedia',
+    videoCall: 'Videollamada',
+    voiceCall: 'Llamada de voz',
+    missedVideo: 'Videollamada perdida',
+    missedVoice: 'Llamada de voz perdida',
+    importChat: 'Importar chat',
+    menu: 'Menú',
+    importOther: 'Importar otro chat',
+    settings: 'Ajustes de la recreación',
+    searchWeb: 'Buscar un chat o iniciar uno nuevo',
+    search: 'Buscar',
+    all: 'Todos',
+    unread: 'No leídos',
+    favorites: 'Favoritos',
+    groups: 'Grupos',
+  },
+  en: {
+    photo: 'Photo',
+    video: 'Video',
+    document: 'Document',
+    deletedMine: 'You deleted this message',
+    deletedTheirs: 'This message was deleted',
+    media: 'Media',
+    videoCall: 'Video call',
+    voiceCall: 'Voice call',
+    missedVideo: 'Missed video call',
+    missedVoice: 'Missed voice call',
+    importChat: 'Import chat',
+    menu: 'Menu',
+    importOther: 'Import another chat',
+    settings: 'Recreation settings',
+    searchWeb: 'Search or start a new chat',
+    search: 'Search',
+    all: 'All',
+    unread: 'Unread',
+    favorites: 'Favorites',
+    groups: 'Groups',
+  },
+})
+
 function preview(chat: ChatMeta): ReactNode {
   const l = chat.last
   if (!l) return ''
+  const t = S()
   const mine = l.author != null && l.author === chat.me
   const who = chat.isGroup && l.author && !mine ? `${l.author}: ` : ''
   const ticks = mine ? <Ticks className="ticks" /> : null
@@ -43,24 +92,23 @@ function preview(chat: ChatMeta): ReactNode {
     case 'voice':
       return icon(<IcMic size={16} />, durationLabel(l.duration))
     case 'image':
-      return icon(<IcPhoto size={16} />, l.text || 'Foto')
+      return icon(<IcPhoto size={16} />, l.text || t.photo)
     case 'video':
     case 'gif':
-      return icon(<IcPhoto size={16} />, l.text || (l.kind === 'gif' ? 'GIF' : 'Vídeo'))
+      return icon(<IcPhoto size={16} />, l.text || (l.kind === 'gif' ? 'GIF' : t.video))
     case 'sticker':
       return icon(<IcPhoto size={16} />, 'Sticker')
     case 'document':
-      return icon(<IcDoc size={16} />, l.title ?? 'Documento')
+      return icon(<IcDoc size={16} />, l.title ?? t.document)
     case 'deleted':
-      return icon(<IcBlock size={16} />, mine ? 'Eliminaste este mensaje.' : 'Se eliminó este mensaje.')
+      return icon(<IcBlock size={16} />, mine ? t.deletedMine : t.deletedTheirs)
     case 'omitted':
-      return icon(<IcPhoto size={16} />, l.text || 'Multimedia')
+      return icon(<IcPhoto size={16} />, l.text || t.media)
     case 'call':
     case 'missedCall': {
-      const name = l.video ? 'Videollamada' : 'Llamada de voz'
       const missed = !mine && (l.kind === 'missedCall' || isNoAnswer(l.text))
       const ic = missed ? (l.video ? <IcMissedVideo size={16} /> : <IcMissedCall size={16} />) : l.video ? <IcVideo size={16} /> : <IcCall size={16} />
-      return icon(<span className={missed ? 'pv-missed' : undefined}>{ic}</span>, missed ? `${name} perdida` : name)
+      return icon(<span className={missed ? 'pv-missed' : undefined}>{ic}</span>, missed ? (l.video ? t.missedVideo : t.missedVoice) : l.video ? t.videoCall : t.voiceCall)
     }
     default:
       return (
@@ -74,6 +122,7 @@ function preview(chat: ChatMeta): ReactNode {
 }
 
 export function ChatList({ skin, activeId }: { skin: Skin; activeId?: string | null }) {
+  const t = S()
   const chats = useChats()
   const [q, setQ] = useState('')
   const [menu, setMenu] = useState(false)
@@ -86,7 +135,7 @@ export function ChatList({ skin, activeId }: { skin: Skin; activeId?: string | n
         <h1>Chats</h1>
         <div className="head-actions">
           {skin === 'web' ? (
-            <button className="ic" onClick={() => go('importar')} aria-label="Importar chat" title="Importar chat">
+            <button className="ic" onClick={() => go('importar')} aria-label={t.importChat} title={t.importChat}>
               <IcNewChat />
             </button>
           ) : (
@@ -94,15 +143,15 @@ export function ChatList({ skin, activeId }: { skin: Skin; activeId?: string | n
               <IcCamera />
             </span>
           )}
-          <button className="ic" onClick={() => setMenu(true)} aria-label="Menú">
+          <button className="ic" onClick={() => setMenu(true)} aria-label={t.menu}>
             <IcMore />
           </button>
         </div>
         {menu && (
           <Menu
             items={[
-              { label: 'Importar otro chat', onClick: () => go('importar') },
-              ...(activeId ? [{ label: 'Ajustes de la recreación', onClick: () => go(chatPath(activeId, 'ajustes')) }] : []),
+              { label: t.importOther, onClick: () => go('importar') },
+              ...(activeId ? [{ label: t.settings, onClick: () => go(chatPath(activeId, 'ajustes')) }] : []),
             ]}
             onClose={() => setMenu(false)}
           />
@@ -112,13 +161,13 @@ export function ChatList({ skin, activeId }: { skin: Skin; activeId?: string | n
         <span className="ic">
           <IcSearch size={20} />
         </span>
-        <input placeholder={skin === 'web' ? 'Buscar un chat o iniciar uno nuevo' : 'Buscar'} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder={skin === 'web' ? t.searchWeb : t.search} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="list-chips" aria-hidden="true">
-        <span className="lchip on">Todos</span>
-        <span className="lchip">No leídos</span>
-        <span className="lchip">Favoritos</span>
-        <span className="lchip">Grupos</span>
+        <span className="lchip on">{t.all}</span>
+        <span className="lchip">{t.unread}</span>
+        <span className="lchip">{t.favorites}</span>
+        <span className="lchip">{t.groups}</span>
       </div>
       <ul className="list-rows">
         {shown.map((c) => (
@@ -137,7 +186,7 @@ export function ChatList({ skin, activeId }: { skin: Skin; activeId?: string | n
         ))}
       </ul>
       {skin !== 'web' && (
-        <button className="fab" onClick={() => go('importar')} aria-label="Importar chat">
+        <button className="fab" onClick={() => go('importar')} aria-label={t.importChat}>
           <IcPlus />
         </button>
       )}

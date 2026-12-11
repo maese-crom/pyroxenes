@@ -5,17 +5,20 @@ export type MobileSkin = 'android' | 'ios'
 export type Theme = 'system' | 'light' | 'dark'
 export type FontSize = 'small' | 'medium' | 'large'
 export type Layout = 'auto' | 'web' | 'mobile'
+/** Idioma de la interfaz; `auto` = el del navegador. */
+export type LangPref = 'auto' | 'es' | 'en'
 
 export interface Prefs {
   mobileSkin: MobileSkin
   layout: Layout
   theme: Theme
   fontSize: FontSize
+  lang: LangPref
   lastChat: string | null
 }
 
 const KEY = 'recreacion-prefs'
-const DEFAULTS: Prefs = { mobileSkin: 'android', layout: 'auto', theme: 'system', fontSize: 'medium', lastChat: null }
+const DEFAULTS: Prefs = { mobileSkin: 'android', layout: 'auto', theme: 'system', fontSize: 'medium', lang: 'auto', lastChat: null }
 
 let prefs: Prefs = (() => {
   try {

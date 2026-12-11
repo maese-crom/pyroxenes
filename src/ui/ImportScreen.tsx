@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { refreshChats, updateChat, useChats } from '../core/chatStore'
 import {
   DRIVE_KEY,
@@ -9,22 +9,138 @@ import {
   type DriveProgress,
   type DriveRef,
 } from '../core/drive'
+import { l10n, useLang } from '../core/i18n'
 import { importExport, type ImportProgress } from '../core/importer'
 import { formatSize } from '../core/kinds'
+import { setPrefs } from '../core/prefs'
 import { back, chatPath, go, useRoute } from '../core/router'
 import type { ChatMeta } from '../core/types'
 import { IcBack, IcDownload, IcLink } from './icons'
 
-const PHASE: Record<ImportProgress['phase'], string> = {
-  abriendo: 'Abriendo el archivo…',
-  leyendo: 'Leyendo la conversación…',
-  multimedia: 'Guardando fotos, audios y documentos…',
-  guardando: 'Terminando…',
-}
+const S = l10n({
+  es: {
+    phase: {
+      abriendo: 'Abriendo el archivo…',
+      leyendo: 'Leyendo la conversación…',
+      multimedia: 'Guardando fotos, audios y documentos…',
+      guardando: 'Terminando…',
+    } as Record<ImportProgress['phase'], string>,
+    notZip: 'Elige el archivo .zip que genera WhatsApp al exportar el chat.',
+    notDrive: 'Ese enlace no parece de Google Drive. Cópialo desde Drive con «Compartir» › «Copiar enlace».',
+    noDevExport: 'No hay export de prueba (define DEV_EXPORT al arrancar).',
+    back: 'Atrás',
+    downloading: 'Descargando de Google Drive…',
+    of: (a: string, b: string) => `${a} de ${b}`,
+    cancel: 'Cancelar',
+    files: (done: number, total: number) => `${done} de ${total} archivos`,
+    local: 'Todo se procesa en este dispositivo. Nada se sube a internet.',
+    title: 'Recupera una conversación',
+    linkedLead:
+      'Este enlace trae una conversación de WhatsApp guardada en Google Drive. Toca el botón para descargarla y verla aquí, con sus fotos y audios.',
+    loadChat: 'Cargar conversación',
+    once: 'Se descarga una sola vez y queda guardada en este dispositivo. Mejor con wifi.',
+    pickInstead: 'Elegir un archivo .zip en su lugar',
+    lead: (zip: ReactNode, exp: ReactNode) => (
+      <>
+        Carga el archivo {zip} que genera WhatsApp con la opción {exp} y la conversación se verá aquí igual que en WhatsApp,
+        con sus fotos y audios.
+      </>
+    ),
+    exportChat: 'Exportar chat',
+    pickZip: 'Elegir archivo .zip',
+    drop: 'o arrástralo a esta ventana',
+    pasteDrive: 'o pega el enlace de Google Drive',
+    load: 'Cargar',
+    driveHint:
+      'Compártelo como «Cualquier persona con el enlace». Cuando termine de cargar puedes dejar de compartirlo: la copia queda en este dispositivo.',
+    directLabel: 'Enlace directo para enviárselo a otra persona:',
+    copied: 'Copiado',
+    copy: 'Copiar',
+    howto: '¿Cómo se exporta un chat?',
+    openChat: 'Abre el chat en WhatsApp.',
+    android: (b: (t: string) => ReactNode) => [
+      <>
+        Toca {b('⋮')} › {b('Más')} › {b('Exportar chat')}.
+      </>,
+      <>Elige {b('Incluir archivos')}.</>,
+      <>Guarda el .zip (en Drive, por correo, etc.).</>,
+    ],
+    ios: (b: (t: string) => ReactNode) => [
+      <>Toca el nombre del contacto arriba.</>,
+      <>
+        Baja hasta {b('Exportar chat')} › {b('Adjuntar archivos')}.
+      </>,
+      <>Guárdalo en Archivos.</>,
+    ],
+    devExport: 'Cargar export de prueba (desarrollo)',
+    otherLang: 'English',
+  },
+  en: {
+    phase: {
+      abriendo: 'Opening the file…',
+      leyendo: 'Reading the chat…',
+      multimedia: 'Saving photos, audio and documents…',
+      guardando: 'Finishing…',
+    },
+    notZip: 'Choose the .zip file WhatsApp creates when you export the chat.',
+    notDrive: "That doesn't look like a Google Drive link. Copy it from Drive with “Share” › “Copy link”.",
+    noDevExport: 'No test export (set DEV_EXPORT when starting).',
+    back: 'Back',
+    downloading: 'Downloading from Google Drive…',
+    of: (a: string, b: string) => `${a} of ${b}`,
+    cancel: 'Cancel',
+    files: (done: number, total: number) => `${done} of ${total} files`,
+    local: 'Everything is processed on this device. Nothing is uploaded.',
+    title: 'Bring back a conversation',
+    linkedLead:
+      'This link brings a WhatsApp conversation saved in Google Drive. Tap the button to download it and see it here, with its photos and voice messages.',
+    loadChat: 'Load conversation',
+    once: "It's downloaded only once and stays saved on this device. Wi-Fi recommended.",
+    pickInstead: 'Choose a .zip file instead',
+    lead: (zip: ReactNode, exp: ReactNode) => (
+      <>
+        Load the {zip} file WhatsApp creates with the {exp} option and the conversation will look here just like in
+        WhatsApp, with its photos and voice messages.
+      </>
+    ),
+    exportChat: 'Export chat',
+    pickZip: 'Choose .zip file',
+    drop: 'or drag it into this window',
+    pasteDrive: 'or paste the Google Drive link',
+    load: 'Load',
+    driveHint:
+      'Share it as “Anyone with the link”. Once it has loaded you can stop sharing it: the copy stays on this device.',
+    directLabel: 'Direct link to send to someone else:',
+    copied: 'Copied',
+    copy: 'Copy',
+    howto: 'How do I export a chat?',
+    openChat: 'Open the chat in WhatsApp.',
+    android: (b: (t: string) => ReactNode) => [
+      <>
+        Tap {b('⋮')} › {b('More')} › {b('Export chat')}.
+      </>,
+      <>Choose {b('Include media')}.</>,
+      <>Save the .zip (to Drive, by email, etc.).</>,
+    ],
+    ios: (b: (t: string) => ReactNode) => [
+      <>Tap the contact's name at the top.</>,
+      <>
+        Scroll down to {b('Export chat')} › {b('Attach media')}.
+      </>,
+      <>Save it to Files.</>,
+    ],
+    devExport: 'Load test export (development)',
+    otherLang: 'Español',
+  },
+})
+
+const bold = (t: string) => <b>{t}</b>
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export function ImportScreen() {
+  const t = S()
+  const lang = useLang()
   const chats = useChats()
   const route = useRoute()
   const input = useRef<HTMLInputElement>(null)
@@ -48,7 +164,7 @@ export function ImportScreen() {
   const run = async (file: File, extra?: Partial<ChatMeta>) => {
     setError(null)
     if (!/\.zip$/i.test(file.name) && file.type !== 'application/zip') {
-      setError('Elige el archivo .zip que genera WhatsApp al exportar el chat.')
+      setError(t.notZip)
       return
     }
     try {
@@ -86,7 +202,7 @@ export function ImportScreen() {
 
   const submitLink = () => {
     if (!typed) {
-      setError('Ese enlace no parece de Google Drive. Cópialo desde Drive con «Compartir» › «Copiar enlace».')
+      setError(t.notDrive)
       return
     }
     void runDrive(typed)
@@ -104,7 +220,7 @@ export function ImportScreen() {
 
   const loadDevExport = async () => {
     const res = await fetch('/__dev/export.zip')
-    if (!res.ok) return setError('No hay export de prueba (define DEV_EXPORT al arrancar).')
+    if (!res.ok) return setError(t.noDevExport)
     const blob = await res.blob()
     await run(new File([blob], 'export-de-prueba.zip', { type: 'application/zip' }))
   }
@@ -123,67 +239,64 @@ export function ImportScreen() {
   return (
     <div className="import" onDragOver={(e) => (e.preventDefault(), setDrag(true))} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
       {!!chats?.length && !busy && (
-        <button className="ic import-back" onClick={() => back('')} aria-label="Atrás">
+        <button className="ic import-back" onClick={() => back('')} aria-label={t.back}>
           <IcBack />
+        </button>
+      )}
+      {!busy && (
+        <button className="btn-link import-lang" onClick={() => setPrefs({ lang: lang === 'es' ? 'en' : 'es' })}>
+          {t.otherLang}
         </button>
       )}
       <div className={`import-card ${drag ? 'drag' : ''}`}>
         {dl ? (
           <div className="import-progress">
             <div className="spinner" />
-            <p className="import-phase">Descargando de Google Drive…</p>
+            <p className="import-phase">{t.downloading}</p>
             {dl.name && <p className="import-file">{dl.name}</p>}
             <div className="bar">
               <span style={{ width: `${dlPct}%` }} />
             </div>
             <p className="import-count">
-              {dl.total ? `${formatSize(dl.loaded)} de ${formatSize(dl.total)}` : formatSize(dl.loaded)}
+              {dl.total ? t.of(formatSize(dl.loaded), formatSize(dl.total)) : formatSize(dl.loaded)}
             </p>
             <button className="btn-link" onClick={() => abort.current?.abort()}>
-              Cancelar
+              {t.cancel}
             </button>
           </div>
         ) : progress ? (
           <div className="import-progress">
             <div className="spinner" />
-            <p className="import-phase">{PHASE[progress.phase]}</p>
+            <p className="import-phase">{t.phase[progress.phase]}</p>
             {progress.phase === 'multimedia' && (
               <>
                 <div className="bar">
                   <span style={{ width: `${pct}%` }} />
                 </div>
-                <p className="import-count">
-                  {progress.done} de {progress.total} archivos
-                </p>
+                <p className="import-count">{t.files(progress.done, progress.total)}</p>
               </>
             )}
-            <p className="import-note">Todo se procesa en este dispositivo. Nada se sube a internet.</p>
+            <p className="import-note">{t.local}</p>
           </div>
         ) : linked ? (
           <>
-            <h1>Recupera una conversación</h1>
-            <p className="import-lead">
-              Este enlace trae una conversación de WhatsApp guardada en Google Drive. Toca el botón para descargarla y verla
-              aquí, con sus fotos y audios.
-            </p>
+            <h1>{t.title}</h1>
+            <p className="import-lead">{t.linkedLead}</p>
             <button className="btn-primary" onClick={() => void runDrive(linked)}>
-              <IcDownload size={20} /> Cargar conversación
+              <IcDownload size={20} /> {t.loadChat}
             </button>
             {error && <p className="import-error">{error}</p>}
-            <p className="import-note">Se descarga una sola vez y queda guardada en este dispositivo. Mejor con wifi.</p>
+            <p className="import-note">{t.once}</p>
             <button className="btn-link" onClick={() => go('importar', true)}>
-              Elegir un archivo .zip en su lugar
+              {t.pickInstead}
             </button>
           </>
         ) : (
           <>
-            <h1>Recupera una conversación</h1>
-            <p className="import-lead">
-              Carga el archivo <b>.zip</b> que genera WhatsApp con la opción <b>Exportar chat</b> y la conversación se verá
-              aquí igual que en WhatsApp, con sus fotos y audios.
-            </p>
+            <h1>{t.title}</h1>
+            <p className="import-lead">{t.lead(<b>.zip</b>, <b>{t.exportChat}</b>)}</p>
             <button className="btn-primary" onClick={() => input.current?.click()}>
-              <IcDownload size={20} /> Elegir archivo .zip
+              <IcDownload size={20} /> {t.pickZip}
             </button>
             <input
               ref={input}
@@ -196,7 +309,7 @@ export function ImportScreen() {
                 if (f) void run(f)
               }}
             />
-            <p className="import-drop">o arrástralo a esta ventana</p>
+            <p className="import-drop">{t.drop}</p>
             {DRIVE_KEY && (
               <form
                 className="drive"
@@ -206,7 +319,7 @@ export function ImportScreen() {
                 }}
               >
                 <label className="drive-label" htmlFor="drive-link">
-                  o pega el enlace de Google Drive
+                  {t.pasteDrive}
                 </label>
                 <div className="drive-row">
                   <input
@@ -223,23 +336,20 @@ export function ImportScreen() {
                     }}
                   />
                   <button className="btn-secondary" type="submit" disabled={!link.trim()}>
-                    Cargar
+                    {t.load}
                   </button>
                 </div>
-                <p className="drive-hint">
-                  Compártelo como «Cualquier persona con el enlace». Cuando termine de cargar puedes dejar de compartirlo: la
-                  copia queda en este dispositivo.
-                </p>
+                <p className="drive-hint">{t.driveHint}</p>
                 {direct && (
                   <div className="drive-direct">
                     <span className="drive-direct-label">
-                      <IcLink size={16} /> Enlace directo para enviárselo a otra persona:
+                      <IcLink size={16} /> {t.directLabel}
                     </span>
                     <div className="drive-row">
                       <input className="field" readOnly value={direct} onFocus={(e) => e.target.select()} />
                       {typeof navigator.clipboard?.writeText === 'function' && (
                         <button type="button" className="btn-secondary" onClick={() => void copy()}>
-                          {copied ? 'Copiado' : 'Copiar'}
+                          {copied ? t.copied : t.copy}
                         </button>
                       )}
                     </div>
@@ -249,38 +359,30 @@ export function ImportScreen() {
             )}
             {error && <p className="import-error">{error}</p>}
             <details className="howto">
-              <summary>¿Cómo se exporta un chat?</summary>
+              <summary>{t.howto}</summary>
               <div className="howto-cols">
                 <div>
                   <h3>Android</h3>
                   <ol>
-                    <li>Abre el chat en WhatsApp.</li>
-                    <li>
-                      Toca <b>⋮</b> › <b>Más</b> › <b>Exportar chat</b>.
-                    </li>
-                    <li>
-                      Elige <b>Incluir archivos</b>.
-                    </li>
-                    <li>Guarda el .zip (en Drive, por correo, etc.).</li>
+                    {[t.openChat, ...t.android(bold)].map((li, i) => (
+                      <li key={i}>{li}</li>
+                    ))}
                   </ol>
                 </div>
                 <div>
                   <h3>iPhone</h3>
                   <ol>
-                    <li>Abre el chat en WhatsApp.</li>
-                    <li>Toca el nombre del contacto arriba.</li>
-                    <li>
-                      Baja hasta <b>Exportar chat</b> › <b>Adjuntar archivos</b>.
-                    </li>
-                    <li>Guárdalo en Archivos.</li>
+                    {[t.openChat, ...t.ios(bold)].map((li, i) => (
+                      <li key={i}>{li}</li>
+                    ))}
                   </ol>
                 </div>
               </div>
             </details>
-            <p className="import-note">Todo se procesa en este dispositivo. Nada se sube a internet.</p>
+            <p className="import-note">{t.local}</p>
             {import.meta.env.DEV && (
               <button className="btn-link" onClick={() => void loadDevExport()}>
-                Cargar export de prueba (desarrollo)
+                {t.devExport}
               </button>
             )}
           </>

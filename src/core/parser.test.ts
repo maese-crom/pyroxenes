@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { classify, parseChat, resolveAttachment, titleFromFileName } from './parser'
-import { isNoAnswer } from './calls'
+import { isCallError, isNoAnswer } from './calls'
 
 const ANDROID = [
   '6/3/21, 10:15 - Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas en este chat pueden leerlos.',
@@ -121,6 +121,35 @@ describe('parser iPhone (en, 12 h)', () => {
   })
 })
 
+describe('parser Android (en, EE. UU.)', () => {
+  const chat = parseChat(
+    [
+      '3/14/22, 9:05\u202fPM - Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. Learn more.',
+      '3/14/22, 9:05\u202fPM - Mom: Hi honey',
+      '3/14/22, 9:06\u202fPM - Tom: IMG-20220314-WA0001.jpg (file attached)',
+      '3/14/22, 9:07\u202fPM - Tom: <Media omitted>',
+      '3/14/22, 9:08\u202fPM - Mom: This message was deleted',
+      '3/14/22, 9:09\u202fPM - Tom: Missed voice call',
+      '3/15/22, 8:00\u202fAM - Mom: Good morning <This message was edited>',
+      '3/15/22, 8:01\u202fAM - Tom: PTT-20220315-WA0002.opus (file attached)',
+    ].join('\n'),
+  )
+
+  it('fecha mes/día y 12 h', () => {
+    expect(chat.format).toBe('android')
+    expect(chat.dateOrder).toBe('MDY')
+    expect(chat.participants).toEqual(['Mom', 'Tom'])
+    const d = new Date(chat.messages[6].ts)
+    expect([d.getMonth() + 1, d.getDate(), d.getHours()]).toEqual([3, 15, 8])
+    expect(new Date(chat.messages[1].ts).getHours()).toBe(21)
+  })
+
+  it('clasifica los avisos en inglés', () => {
+    expect(chat.messages.map((m) => m.kind)).toEqual(['encryption', 'text', 'image', 'omitted', 'deleted', 'missedCall', 'text', 'voice'])
+    expect(chat.messages[6]).toMatchObject({ text: 'Good morning', edited: true })
+  })
+})
+
 describe('parser iPhone (es, registro de llamadas)', () => {
   const IOS_ES = [
     '[14/6/17, 18:02:11] Ana: Hola',
@@ -153,6 +182,8 @@ describe('parser iPhone (es, registro de llamadas)', () => {
     expect(isNoAnswer('Sin respuesta')).toBe(true)
     expect(isNoAnswer('4 min')).toBe(false)
     expect(isNoAnswer(undefined)).toBe(false)
+    expect(isCallError('Error en la llamada')).toBe(true)
+    expect(isCallError('4 min')).toBe(false)
   })
 })
 

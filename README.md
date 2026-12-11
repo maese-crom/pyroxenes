@@ -8,6 +8,12 @@ Todo se procesa en el navegador: el chat, las fotos y los audios se guardan en e
 dispositivo (IndexedDB) y no se suben a ningún servidor. Se puede instalar como app
 (PWA) y funciona sin conexión.
 
+La interfaz está en **español** e **inglés**. En automático usa el idioma del navegador; se
+puede cambiar en «Ajustes de la recreación» o, antes de cargar ningún chat, con el enlace de
+arriba a la derecha. Los mensajes se muestran tal y como vienen en el export, y el parser
+entiende exports hechos con WhatsApp en varios idiomas (fechas de EE. UU. con AM/PM incluidas).
+Los textos de cada pantalla están junto a su código, en `l10n({ es, en })` (`src/core/i18n.ts`).
+
 ## Uso
 
 ```bash

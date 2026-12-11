@@ -168,6 +168,11 @@
   top: calc(10px + env(safe-area-inset-top));
   left: 8px;
 }
+.import-lang {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 12px;
+}
 .import-card,
 .setup-card {
   width: 100%;

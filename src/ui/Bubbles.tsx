@@ -1,11 +1,12 @@
 import { memo, useEffect, useState, type ReactNode } from 'react'
-import { isNoAnswer } from '../core/calls'
+import { isCallError, isNoAnswer } from '../core/calls'
 import { dateChipLabel, durationLabel, timeLabel } from '../core/dates'
 import type { Item } from '../core/items'
 import { docBadge, extOf, formatSize } from '../core/kinds'
 import { parseVCard, type VCard } from '../core/mediaInfo'
 import { getMediaBlob, savePoster, useMediaUrl } from '../core/mediaStore'
 import type { Msg } from '../core/types'
+import { l10n, resolveLang } from '../core/i18n'
 import { jumboCount } from '../core/textUtils'
 import { useChatCtx } from './chatContext'
 import {
@@ -28,11 +29,83 @@ import { VoiceNote } from './VoiceNote'
 
 const cls = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
 
+const S = l10n({
+  es: {
+    edited: 'Editado',
+    document: 'Documento',
+    pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
+    message: 'Mensaje',
+    addContact: 'Añadir contacto',
+    liveLocation: 'Ubicación en tiempo real',
+    liveEnded: 'Ubicación en tiempo real finalizada',
+    pollHint: 'Selecciona una opción.',
+    viewVotes: 'Ver votos',
+    videoCall: 'Videollamada',
+    voiceCall: 'Llamada de voz',
+    missedVideo: 'Videollamada perdida',
+    missedVoice: 'Llamada de voz perdida',
+    callBack: 'Toca para devolver la llamada',
+    noAnswer: 'Sin respuesta',
+    callFailed: 'Error en la llamada',
+    deletedMine: 'Eliminaste este mensaje.',
+    deletedTheirs: 'Se eliminó este mensaje.',
+    opened: 'Abierto',
+    learnMore: 'Más información',
+    encryption:
+      'Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas en este chat pueden leerlos, escucharlos o compartirlos.',
+    omitted: {
+      image: 'Foto no disponible',
+      video: 'Vídeo no disponible',
+      audio: 'Audio no disponible',
+      voice: 'Audio no disponible',
+      sticker: 'Sticker no disponible',
+      gif: 'GIF no disponible',
+      document: 'Documento no disponible',
+      contact: 'Contacto no disponible',
+      media: 'Archivo multimedia no disponible',
+    } as Record<string, string>,
+  },
+  en: {
+    edited: 'Edited',
+    document: 'Document',
+    pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+    message: 'Message',
+    addContact: 'Add contact',
+    liveLocation: 'Live location',
+    liveEnded: 'Live location ended',
+    pollHint: 'Select one',
+    viewVotes: 'View votes',
+    videoCall: 'Video call',
+    voiceCall: 'Voice call',
+    missedVideo: 'Missed video call',
+    missedVoice: 'Missed voice call',
+    callBack: 'Tap to call back',
+    noAnswer: 'No answer',
+    callFailed: 'Call failed',
+    deletedMine: 'You deleted this message',
+    deletedTheirs: 'This message was deleted',
+    opened: 'Opened',
+    learnMore: 'Learn more',
+    encryption: 'Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.',
+    omitted: {
+      image: 'Photo unavailable',
+      video: 'Video unavailable',
+      audio: 'Audio unavailable',
+      voice: 'Audio unavailable',
+      sticker: 'Sticker unavailable',
+      gif: 'GIF unavailable',
+      document: 'Document unavailable',
+      contact: 'Contact unavailable',
+      media: 'Media unavailable',
+    },
+  },
+})
+
 // ---------- Hora + ticks ----------
 function Meta({ m, mine, overlay }: { m: Msg; mine: boolean; overlay?: boolean }) {
   return (
     <span className={cls('meta', overlay && 'overlay')}>
-      {m.edited && <span className="edited">Editado</span>}
+      {m.edited && <span className="edited">{S().edited}</span>}
       <span className="time">{timeLabel(m.ts)}</span>
       {mine && <Ticks className="ticks" />}
     </span>
@@ -43,7 +116,7 @@ function Meta({ m, mine, overlay }: { m: Msg; mine: boolean; overlay?: boolean }
 function Spacer({ m, mine }: { m: Msg; mine: boolean }) {
   return (
     <span className="meta-spacer" aria-hidden="true">
-      {m.edited && <span className="edited">Editado</span>}
+      {m.edited && <span className="edited">{S().edited}</span>}
       <span className="time">{timeLabel(m.ts)}</span>
       {mine && <span className="ticks-space" />}
     </span>
@@ -245,9 +318,9 @@ function DocumentBubble({ m, mine, first }: { m: Msg; mine: boolean; first: bool
   const info = ctx.media.get(m.file!)
   const url = useMediaUrl(ctx.chatId, m.file, 'full')
   const ext = info?.ext || extOf(m.title ?? m.file ?? '')
-  const title = m.title ?? m.file ?? 'Documento'
+  const title = m.title ?? m.file ?? S().document
   const sub = [
-    info?.pages ? `${info.pages} ${info.pages === 1 ? 'página' : 'páginas'}` : null,
+    info?.pages ? S().pages(info.pages) : null,
     docBadge(ext).label,
     info ? formatSize(info.size) : null,
   ]
@@ -297,9 +370,9 @@ function ContactBubble({ m, mine, first }: { m: Msg; mine: boolean; first: boole
       </div>
       <Meta m={m} mine={mine} />
       <div className="contact-actions">
-        <span>Mensaje</span>
+        <span>{S().message}</span>
         <a href={url ?? undefined} download={m.file}>
-          Añadir contacto
+          {S().addContact}
         </a>
       </div>
     </Bubble>
@@ -354,9 +427,9 @@ function LiveLocationBubble({ m, mine, first }: { m: Msg; mine: boolean; first: 
       <MapThumb />
       <div className="loc-text">
         <span className="loc-name">
-          <IcLiveLoc size={16} /> Ubicación en tiempo real
+          <IcLiveLoc size={16} /> {S().liveLocation}
         </span>
-        <span className="loc-addr">Ubicación en tiempo real finalizada</span>
+        <span className="loc-addr">{S().liveEnded}</span>
         <Spacer m={m} mine={mine} />
       </div>
       <Meta m={m} mine={mine} />
@@ -371,7 +444,7 @@ function PollBubble({ m, mine, first }: { m: Msg; mine: boolean; first: boolean 
   return (
     <Bubble m={m} mine={mine} first={first} className="poll">
       <div className="poll-q">{poll.question}</div>
-      <div className="poll-hint">Selecciona una opción.</div>
+      <div className="poll-hint">{S().pollHint}</div>
       {poll.options.map((o, i) => (
         <div key={i} className="poll-opt">
           <span className="poll-radio" />
@@ -389,7 +462,7 @@ function PollBubble({ m, mine, first }: { m: Msg; mine: boolean; first: boolean 
       <div className="poll-meta">
         <Meta m={m} mine={mine} />
       </div>
-      <div className="poll-foot">Ver votos</div>
+      <div className="poll-foot">{S().viewVotes}</div>
     </Bubble>
   )
 }
@@ -409,12 +482,19 @@ function NoticeBubble({ m, mine, first, icon, text, className }: { m: Msg; mine:
 }
 
 function CallBubble({ m, mine, first }: { m: Msg; mine: boolean; first: boolean }) {
-  const name = m.video ? 'Videollamada' : 'Llamada de voz'
+  const s = S()
   // Una llamada sin respuesta es «perdida» para quien la recibió.
   const unanswered = m.kind === 'missedCall' || isNoAnswer(m.text)
   const missed = unanswered && !mine
-  const title = missed ? `${name} perdida` : name
-  const sub = missed ? 'Toca para devolver la llamada' : m.kind === 'missedCall' ? 'Sin respuesta' : (m.text ?? '')
+  const title = missed ? (m.video ? s.missedVideo : s.missedVoice) : m.video ? s.videoCall : s.voiceCall
+  // El detalle viene del export, en su idioma: los resultados conocidos se traducen; la duración, no.
+  const sub = missed
+    ? s.callBack
+    : m.kind === 'missedCall' || isNoAnswer(m.text)
+      ? s.noAnswer
+      : isCallError(m.text)
+        ? s.callFailed
+        : (m.text ?? '')
   const icon = unanswered ? (m.video ? <IcMissedVideo size={20} /> : <IcMissedCall size={20} />) : m.video ? <IcVideo size={20} /> : <IcCall size={20} />
   return (
     <Bubble m={m} mine={mine} first={first} className="call">
@@ -478,11 +558,11 @@ function MessageBody({ m, mine, first }: { m: Msg; mine: boolean; first: boolean
           first={first}
           className="deleted"
           icon={<IcBlock size={17} />}
-          text={mine ? 'Eliminaste este mensaje.' : 'Se eliminó este mensaje.'}
+          text={mine ? S().deletedMine : S().deletedTheirs}
         />
       )
     case 'viewOnce':
-      return <NoticeBubble m={m} mine={mine} first={first} className="viewonce" icon={<ViewOnceIcon />} text="Abierto" />
+      return <NoticeBubble m={m} mine={mine} first={first} className="viewonce" icon={<ViewOnceIcon />} text={S().opened} />
     case 'omitted':
       return (
         <>
@@ -511,19 +591,9 @@ function MessageBody({ m, mine, first }: { m: Msg; mine: boolean; first: boolean
   }
 }
 
-const OMITTED_LABEL: Record<string, string> = {
-  image: 'Foto no disponible',
-  video: 'Vídeo no disponible',
-  audio: 'Audio no disponible',
-  voice: 'Audio no disponible',
-  sticker: 'Sticker no disponible',
-  gif: 'GIF no disponible',
-  document: 'Documento no disponible',
-  contact: 'Contacto no disponible',
-}
-
 function NoticeBubbleWithCaption({ m, mine, first }: { m: Msg; mine: boolean; first: boolean }) {
-  const label = (m.omitted && OMITTED_LABEL[m.omitted]) || 'Archivo multimedia no disponible'
+  const om = S().omitted
+  const label = (m.omitted && om[m.omitted]) || om.media
   return (
     <Bubble m={m} mine={mine} first={first} className="notice omitted">
       <div className="txt">
@@ -537,6 +607,13 @@ function NoticeBubbleWithCaption({ m, mine, first }: { m: Msg; mine: boolean; fi
       <Meta m={m} mine={mine} />
     </Bubble>
   )
+}
+
+/** Aviso de cifrado sin el «Más información» final; si el export viene en otro idioma, el texto estándar. */
+function encryptionText(text = ''): string {
+  const own = resolveLang() === 'es' ? /cifrad/i : /encrypt/i
+  if (!own.test(text)) return S().encryption
+  return text.replace(/\s*\*?Más información\*?\s*$/i, '').replace(/\s*Learn more\.?$/i, '')
 }
 
 export const MessageRow = memo(function MessageRow({ item, flash }: { item: Item; flash: boolean }) {
@@ -560,8 +637,8 @@ export const MessageRow = memo(function MessageRow({ item, flash }: { item: Item
     return (
       <div className="row-center">
         <span className={cls('sys', m.kind === 'encryption' && 'enc')}>
-          {m.kind === 'encryption' && <IcLock size={11} />} {m.text?.replace(/\s*\*?Más información\*?\s*$/i, '').replace(/\s*Learn more\.?$/i, '')}
-          {m.kind === 'encryption' && <span className="enc-more"> Más información</span>}
+          {m.kind === 'encryption' && <IcLock size={11} />} {m.kind === 'encryption' ? encryptionText(m.text) : m.text}
+          {m.kind === 'encryption' && <span className="enc-more"> {S().learnMore}</span>}
         </span>
       </div>
     )

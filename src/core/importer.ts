@@ -1,5 +1,6 @@
 import { BlobReader, BlobWriter, TextWriter, ZipReader, type Entry, type FileEntry } from '@zip.js/zip.js'
 import { mediaKey, putChat, putMedia, putMessages } from './db'
+import { l10n } from './i18n'
 import { extOf, kindForFile, mimeFor, sniffExt } from './kinds'
 import { imageInfo, opusDuration, pdfPages } from './mediaInfo'
 import { isHeaderLine, parseChat, resolveAttachment, titleFromFileName } from './parser'
@@ -11,6 +12,19 @@ export interface ImportProgress {
   total: number
 }
 
+const S = l10n({
+  es: {
+    noTxt: 'El archivo no contiene ningún .txt de chat. ¿Es un export de WhatsApp?',
+    noMessages: 'No encuentro mensajes con el formato de WhatsApp en el .txt del archivo.',
+    empty: 'El chat está vacío.',
+  },
+  en: {
+    noTxt: "The file doesn't contain a chat .txt. Is it a WhatsApp export?",
+    noMessages: "Can't find any messages in WhatsApp's format in the file's .txt.",
+    empty: 'The chat is empty.',
+  },
+})
+
 const isFile = (e: Entry): e is FileEntry => !e.directory
 
 const baseName = (path: string) => path.split('/').pop() ?? path
@@ -18,7 +32,7 @@ const baseName = (path: string) => path.split('/').pop() ?? path
 /** Elige el .txt del chat: el que más líneas con formato de mensaje tiene. */
 async function pickChatText(entries: FileEntry[]): Promise<{ entry: FileEntry; text: string }> {
   const txts = entries.filter((e) => /\.txt$/i.test(e.filename))
-  if (!txts.length) throw new Error('El archivo no contiene ningún .txt de chat. ¿Es un export de WhatsApp?')
+  if (!txts.length) throw new Error(S().noTxt)
   const preferred = txts.sort((a, b) => {
     const score = (e: FileEntry) => (/^_chat\.txt$|whatsapp/i.test(baseName(e.filename)) ? 1 : 0)
     return score(b) - score(a) || b.uncompressedSize - a.uncompressedSize
@@ -31,7 +45,7 @@ async function pickChatText(entries: FileEntry[]): Promise<{ entry: FileEntry; t
     if (!best || score > best.score) best = { entry, text, score }
     if (score > 0.5) break
   }
-  if (!best || best.score === 0) throw new Error('No encuentro mensajes con el formato de WhatsApp en el .txt del archivo.')
+  if (!best || best.score === 0) throw new Error(S().noMessages)
   return best
 }
 
@@ -46,7 +60,7 @@ export async function importExport(file: File, onProgress: (p: ImportProgress) =
     onProgress({ phase: 'leyendo', done: 0, total: 1 })
     const { entry: chatEntry, text } = await pickChatText(entries)
     const parsed = parseChat(text)
-    if (!parsed.messages.length) throw new Error('El chat está vacío.')
+    if (!parsed.messages.length) throw new Error(S().empty)
 
     const chatId = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
     const referenced = new Set(parsed.messages.filter((m) => m.file).map((m) => m.file!))

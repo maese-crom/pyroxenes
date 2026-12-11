@@ -5,6 +5,40 @@
  * que se usa la API de Drive v3 con una clave de API restringida al dominio de esta web.
  * El archivo va de Google al dispositivo directamente, sin pasar por ningún servidor propio.
  */
+import { l10n } from './i18n'
+
+const S = l10n({
+  es: {
+    notShared:
+      'No se encuentra el archivo. Comprueba que el enlace está completo y que el archivo está compartido como «Cualquier persona con el enlace».',
+    keyInvalid: 'La clave de Google Drive configurada en esta web no es válida.',
+    referrer: 'La clave de Google Drive no admite esta dirección web. Hay que añadirla a las restricciones de la clave.',
+    serviceBlocked: 'La clave de Google no tiene permiso para usar Google Drive.',
+    disabled: 'La API de Google Drive no está activada en el proyecto de la clave.',
+    quota: 'Google ha limitado las descargas de este archivo por hoy. Prueba más tarde.',
+    abusive: 'Google ha marcado el archivo como sospechoso y no deja descargarlo con un enlace.',
+    rate: 'Demasiadas peticiones a Google Drive. Espera un momento y vuelve a intentarlo.',
+    other: (status: number) => `Google Drive ha respondido con un error (${status}).`,
+    network: 'No se ha podido conectar con Google Drive. Comprueba la conexión a internet.',
+    folder: 'Ese enlace es de una carpeta. Comparte el archivo .zip, no la carpeta que lo contiene.',
+    gdoc: 'Ese enlace es de un documento de Google, no del .zip que genera WhatsApp.',
+  },
+  en: {
+    notShared:
+      "File not found. Check that the link is complete and that the file is shared as “Anyone with the link”.",
+    keyInvalid: "This site's Google Drive key is not valid.",
+    referrer: "The Google Drive key doesn't allow this web address. It has to be added to the key's restrictions.",
+    serviceBlocked: "The Google key isn't allowed to use Google Drive.",
+    disabled: "The Google Drive API isn't enabled in the key's project.",
+    quota: 'Google has limited downloads of this file for today. Try again later.',
+    abusive: "Google has flagged this file as suspicious and won't allow downloading it with a link.",
+    rate: 'Too many requests to Google Drive. Wait a moment and try again.',
+    other: (status: number) => `Google Drive returned an error (${status}).`,
+    network: "Couldn't connect to Google Drive. Check your internet connection.",
+    folder: 'That link is for a folder. Share the .zip file, not the folder that contains it.',
+    gdoc: 'That link is for a Google document, not the .zip file WhatsApp creates.',
+  },
+})
 
 export interface DriveRef {
   id: string
@@ -66,9 +100,6 @@ export function refFromQuery(query: string | undefined): DriveRef | null {
   return rk ? { id, resourceKey: rk } : { id }
 }
 
-const NOT_SHARED =
-  'No se encuentra el archivo. Comprueba que el enlace está completo y que el archivo está compartido como «Cualquier persona con el enlace».'
-
 /** Convierte un error de la API de Google en un mensaje para personas. */
 export function driveErrorMessage(status: number, body: unknown): string {
   const err = (body as { error?: { message?: string; errors?: { reason?: string }[]; details?: { reason?: string }[] } } | null)
@@ -76,18 +107,19 @@ export function driveErrorMessage(status: number, body: unknown): string {
   const reasons = [...(err?.errors ?? []), ...(err?.details ?? [])].map((e) => e.reason ?? '')
   const has = (...r: string[]) => r.some((x) => reasons.includes(x))
   const msg = err?.message ?? ''
+  const t = S()
 
-  if (has('API_KEY_INVALID') || /API key not valid/i.test(msg)) return 'La clave de Google Drive configurada en esta web no es válida.'
+  if (has('API_KEY_INVALID') || /API key not valid/i.test(msg)) return t.keyInvalid
   if (has('API_KEY_HTTP_REFERRER_BLOCKED'))
-    return 'La clave de Google Drive no admite esta dirección web. Hay que añadirla a las restricciones de la clave.'
-  if (has('API_KEY_SERVICE_BLOCKED')) return 'La clave de Google no tiene permiso para usar Google Drive.'
-  if (has('SERVICE_DISABLED', 'accessNotConfigured')) return 'La API de Google Drive no está activada en el proyecto de la clave.'
-  if (has('downloadQuotaExceeded')) return 'Google ha limitado las descargas de este archivo por hoy. Prueba más tarde.'
-  if (has('cannotDownloadAbusiveFile')) return 'Google ha marcado el archivo como sospechoso y no deja descargarlo con un enlace.'
+    return t.referrer
+  if (has('API_KEY_SERVICE_BLOCKED')) return t.serviceBlocked
+  if (has('SERVICE_DISABLED', 'accessNotConfigured')) return t.disabled
+  if (has('downloadQuotaExceeded')) return t.quota
+  if (has('cannotDownloadAbusiveFile')) return t.abusive
   if (status === 429 || has('rateLimitExceeded', 'userRateLimitExceeded', 'RATE_LIMIT_EXCEEDED'))
-    return 'Demasiadas peticiones a Google Drive. Espera un momento y vuelve a intentarlo.'
-  if (status === 404 || status === 403 || has('notFound')) return NOT_SHARED
-  return `Google Drive ha respondido con un error (${status}).`
+    return t.rate
+  if (status === 404 || status === 403 || has('notFound')) return t.notShared
+  return t.other(status)
 }
 
 async function call(url: string, headers: HeadersInit, signal?: AbortSignal): Promise<Response> {
@@ -97,7 +129,7 @@ async function call(url: string, headers: HeadersInit, signal?: AbortSignal): Pr
     res = await fetch(url, { headers, signal, referrerPolicy: 'strict-origin' })
   } catch (e) {
     if (signal?.aborted) throw e
-    throw new Error('No se ha podido conectar con Google Drive. Comprueba la conexión a internet.', { cause: e })
+    throw new Error(S().network, { cause: e })
   }
   if (!res.ok) {
     let body: unknown = null
@@ -118,7 +150,7 @@ export async function downloadFromDrive(
   onProgress: (p: DriveProgress) => void,
   signal?: AbortSignal,
 ): Promise<File> {
-  if (ref.folder) throw new Error('Ese enlace es de una carpeta. Comparte el archivo .zip, no la carpeta que lo contiene.')
+  if (ref.folder) throw new Error(S().folder)
   const headers: HeadersInit = ref.resourceKey ? { 'X-Goog-Drive-Resource-Keys': `${ref.id}/${ref.resourceKey}` } : {}
   const base = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(ref.id)}`
   const url = (params: string) => `${base}?${params}&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`
@@ -129,9 +161,9 @@ export async function downloadFromDrive(
     mimeType?: string
   }
   if (info.mimeType === 'application/vnd.google-apps.folder')
-    throw new Error('Ese enlace es de una carpeta. Comparte el archivo .zip, no la carpeta que lo contiene.')
+    throw new Error(S().folder)
   if (info.mimeType?.startsWith('application/vnd.google-apps.'))
-    throw new Error('Ese enlace es de un documento de Google, no del .zip que genera WhatsApp.')
+    throw new Error(S().gdoc)
 
   const name = info.name || 'chat.zip'
   const total = Number(info.size) || 0

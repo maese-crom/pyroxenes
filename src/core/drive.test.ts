@@ -1,8 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { directLink, downloadFromDrive, driveErrorMessage, parseDriveLink, refFromQuery } from './drive'
 import { parseHash } from './router'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz_0123-45'
+
+// Los mensajes se comprueban en español, sea cual sea el idioma de la máquina.
+const spanish = () => vi.stubGlobal('navigator', { language: 'es-ES', languages: ['es-ES'] })
+beforeEach(spanish)
 
 describe('parseDriveLink', () => {
   it.each([
@@ -74,7 +78,10 @@ describe('driveErrorMessage', () => {
 })
 
 describe('downloadFromDrive', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    spanish()
+  })
 
   it('descarga con progreso y devuelve un File con el nombre original', async () => {
     const bytes = new Uint8Array(300_000).fill(7)
