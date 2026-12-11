@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+.DS_Store
+.env*
+!.env.example
+# Nunca versionar exports reales ni datos privados
+*.zip
+exports/
+fixtures/private/

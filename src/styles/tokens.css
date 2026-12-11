@@ -1,0 +1,340 @@
+/*
+ * Colores y medidas de cada aspecto (android / web / ios) y tema.
+ * Los de Android oscuro salen de una captura real (burbuja #144d37,
+ * caja de documento #103e2c, hora #a1b8af, ticks #53bdeb, verde #21c063).
+ */
+
+.app {
+  --tick: #53bdeb;
+  --danger: #ea0038;
+  --missed: #f15c6d;
+  --radius: 8px;
+  --row-pad: 9px;
+  --group-gap: 8px;
+  --bubble-max: calc(100% - 58px);
+  --media-w: min(76vw, 290px);
+  --font: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --msg-fs: 16px;
+  --meta-fs: 11.5px;
+  --ui-fs: 16px;
+}
+
+.app.fs-small {
+  --msg-fs: 14px;
+  --ui-fs: 15px;
+}
+.app.fs-large {
+  --msg-fs: 19px;
+  --meta-fs: 12.5px;
+  --ui-fs: 18px;
+}
+
+/* ---------- Android ---------- */
+.app.skin-android.theme-dark {
+  --status-bar: #161717;
+  --app-bg: #161717;
+  --head-bg: #161717;
+  --head-fg: #fafafa;
+  --head-ic: #fafafa;
+  --head-sub: #a5a5a5;
+  --chat-bg: #161717;
+  --in-bg: #242626;
+  --out-bg: #144d37;
+  --fg: #fafafa;
+  --fg2: #a5a5a5;
+  --meta-in: #a5a7a7;
+  --meta-out: #a1b8af;
+  --accent: #21c063;
+  --accent-fg: #161717;
+  --chip-bg: #242626;
+  --chip-fg: #d0d1d1;
+  --sys-bg: #242626;
+  --sys-fg: #d0d1d1;
+  --enc-bg: #242626;
+  --enc-fg: #f7d17c;
+  --box-in: #1d1f1f;
+  --box-out: #103e2c;
+  --link: #53bdeb;
+  --input-bg: #242626;
+  --input-ph: #a5a5a5;
+  --input-ic: #a5a5a5;
+  --footer-bg: transparent;
+  --divider: #2e2f2f;
+  --list-bg: #161717;
+  --list-hover: #242626;
+  --list-active: #242626;
+  --search-bg: #242626;
+  --panel-bg: #161717;
+  --card-bg: #1d1f1f;
+  --wave: #7c7e7e;
+  --wave-out: #6d8f80;
+  --wave-on: #53bdeb;
+  --bubble-shadow: none;
+  --hl: rgba(255, 210, 121, 0.55);
+  --flash: rgba(255, 255, 255, 0.1);
+  --fab-bg: #242626;
+  --chip-on-bg: #103e2c;
+  --chip-on-fg: #d9fdd3;
+}
+
+.app.skin-android.theme-light {
+  --status-bar: #ffffff;
+  --app-bg: #ffffff;
+  --head-bg: #ffffff;
+  --head-fg: #0a0a0a;
+  --head-ic: #0a0a0a;
+  --head-sub: #5e5e5e;
+  --chat-bg: #efeae2;
+  --in-bg: #ffffff;
+  --out-bg: #d9fdd3;
+  --fg: #0a0a0a;
+  --fg2: #5e5e5e;
+  --meta-in: #6b6b6b;
+  --meta-out: #5c7560;
+  --accent: #1daa61;
+  --accent-fg: #ffffff;
+  --chip-bg: #ffffff;
+  --chip-fg: #5e5e5e;
+  --sys-bg: #ffffff;
+  --sys-fg: #5e5e5e;
+  --enc-bg: #fdf4c5;
+  --enc-fg: #54656f;
+  --box-in: #f5f6f6;
+  --box-out: #c8eec0;
+  --link: #027eb5;
+  --input-bg: #ffffff;
+  --input-ph: #6b6b6b;
+  --input-ic: #5e5e5e;
+  --footer-bg: transparent;
+  --divider: #e9e9e9;
+  --list-bg: #ffffff;
+  --list-hover: #f5f5f5;
+  --list-active: #f0f0f0;
+  --search-bg: #f3f3f3;
+  --panel-bg: #ffffff;
+  --card-bg: #ffffff;
+  --wave: #c0c4c4;
+  --wave-out: #a6c6a6;
+  --wave-on: #53bdeb;
+  --bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --hl: #fff1a8;
+  --flash: rgba(0, 0, 0, 0.07);
+  --fab-bg: #ffffff;
+  --chip-on-bg: #d9fdd3;
+  --chip-on-fg: #15603e;
+}
+
+/* ---------- WhatsApp Web ---------- */
+.app.skin-web {
+  --font: 'Segoe UI', 'Helvetica Neue', Helvetica, 'Lucida Grande', Arial, Ubuntu, Cantarell, 'Fira Sans', sans-serif;
+  --msg-fs: 14.2px;
+  --meta-fs: 11px;
+  --ui-fs: 15px;
+  --radius: 7.5px;
+  --row-pad: max(4%, 24px);
+  --group-gap: 12px;
+  --bubble-max: 65%;
+  --media-w: 330px;
+}
+.app.skin-web.fs-small {
+  --msg-fs: 13px;
+}
+.app.skin-web.fs-large {
+  --msg-fs: 16.5px;
+  --meta-fs: 12px;
+}
+
+.app.skin-web.theme-dark {
+  --status-bar: #161717;
+  --app-bg: #161717;
+  --rail-bg: #1d1f1f;
+  --head-bg: #161717;
+  --head-fg: #fafafa;
+  --head-ic: #d0d1d1;
+  --head-sub: #a5a5a5;
+  --chat-bg: #161717;
+  --in-bg: #242626;
+  --out-bg: #144d37;
+  --fg: #fafafa;
+  --fg2: #a5a5a5;
+  --meta-in: #a5a7a7;
+  --meta-out: #a1b8af;
+  --accent: #21c063;
+  --accent-fg: #161717;
+  --chip-bg: #242626;
+  --chip-fg: #d0d1d1;
+  --sys-bg: #242626;
+  --sys-fg: #d0d1d1;
+  --enc-bg: #242626;
+  --enc-fg: #f7d17c;
+  --box-in: #1d1f1f;
+  --box-out: #103e2c;
+  --link: #53bdeb;
+  --input-bg: #242626;
+  --input-ph: #a5a5a5;
+  --input-ic: #d0d1d1;
+  --footer-bg: #161717;
+  --divider: #2e2f2f;
+  --list-bg: #161717;
+  --list-hover: #242626;
+  --list-active: #2e2f2f;
+  --search-bg: #242626;
+  --panel-bg: #161717;
+  --card-bg: #1d1f1f;
+  --wave: #7c7e7e;
+  --wave-out: #6d8f80;
+  --wave-on: #53bdeb;
+  --bubble-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+  --hl: rgba(255, 210, 121, 0.55);
+  --flash: rgba(255, 255, 255, 0.08);
+  --fab-bg: #242626;
+  --chip-on-bg: #103e2c;
+  --chip-on-fg: #d9fdd3;
+}
+
+.app.skin-web.theme-light {
+  --status-bar: #ffffff;
+  --app-bg: #f7f5f3;
+  --rail-bg: #f7f5f3;
+  --head-bg: #ffffff;
+  --head-fg: #0a0a0a;
+  --head-ic: #3b4a54;
+  --head-sub: #667781;
+  --chat-bg: #f5f1eb;
+  --in-bg: #ffffff;
+  --out-bg: #d9fdd3;
+  --fg: #111b21;
+  --fg2: #667781;
+  --meta-in: #667781;
+  --meta-out: #667781;
+  --accent: #1daa61;
+  --accent-fg: #ffffff;
+  --chip-bg: #ffffff;
+  --chip-fg: #54656f;
+  --sys-bg: #ffffff;
+  --sys-fg: #54656f;
+  --enc-bg: #ffeecd;
+  --enc-fg: #54656f;
+  --box-in: #f5f6f6;
+  --box-out: #d1f4cc;
+  --link: #027eb5;
+  --input-bg: #ffffff;
+  --input-ph: #667781;
+  --input-ic: #54656f;
+  --footer-bg: #f7f5f3;
+  --divider: #e9edef;
+  --list-bg: #ffffff;
+  --list-hover: #f5f6f6;
+  --list-active: #f0f2f5;
+  --search-bg: #f0f2f5;
+  --panel-bg: #ffffff;
+  --card-bg: #ffffff;
+  --wave: #c3c8ca;
+  --wave-out: #a7c7a2;
+  --wave-on: #53bdeb;
+  --bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --hl: #fff1a8;
+  --flash: rgba(0, 0, 0, 0.06);
+  --fab-bg: #ffffff;
+  --chip-on-bg: #d9fdd3;
+  --chip-on-fg: #15603e;
+}
+
+/* ---------- iPhone (de momento hereda la base de Android; ver ios.css) ---------- */
+.app.skin-ios {
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --msg-fs: 17px;
+  --radius: 18px;
+}
+.app.skin-ios.theme-dark {
+  --status-bar: #161717;
+  --app-bg: #000000;
+  --head-bg: #161717;
+  --head-fg: #ffffff;
+  --head-ic: #21c063;
+  --head-sub: #a5a5a5;
+  --chat-bg: #0b0b0b;
+  --in-bg: #262628;
+  --out-bg: #144d37;
+  --fg: #ffffff;
+  --fg2: #a5a5a5;
+  --meta-in: #9c9c9e;
+  --meta-out: #a1b8af;
+  --accent: #21c063;
+  --accent-fg: #000;
+  --chip-bg: #262628;
+  --chip-fg: #d0d1d1;
+  --sys-bg: #262628;
+  --sys-fg: #d0d1d1;
+  --enc-bg: #262628;
+  --enc-fg: #f7d17c;
+  --box-in: #1c1c1e;
+  --box-out: #103e2c;
+  --link: #53bdeb;
+  --input-bg: #262628;
+  --input-ph: #8e8e93;
+  --input-ic: #21c063;
+  --footer-bg: #161717;
+  --divider: #2c2c2e;
+  --list-bg: #000000;
+  --list-hover: #1c1c1e;
+  --list-active: #1c1c1e;
+  --search-bg: #1c1c1e;
+  --panel-bg: #000000;
+  --card-bg: #1c1c1e;
+  --wave: #7c7e7e;
+  --wave-out: #6d8f80;
+  --wave-on: #53bdeb;
+  --bubble-shadow: none;
+  --hl: rgba(255, 210, 121, 0.55);
+  --flash: rgba(255, 255, 255, 0.1);
+  --fab-bg: #262628;
+  --chip-on-bg: #103e2c;
+  --chip-on-fg: #d9fdd3;
+}
+.app.skin-ios.theme-light {
+  --status-bar: #f6f6f6;
+  --app-bg: #ffffff;
+  --head-bg: #f6f6f6;
+  --head-fg: #000000;
+  --head-ic: #1daa61;
+  --head-sub: #8e8e93;
+  --chat-bg: #efeae2;
+  --in-bg: #ffffff;
+  --out-bg: #dcf7c5;
+  --fg: #000000;
+  --fg2: #8e8e93;
+  --meta-in: #8e8e93;
+  --meta-out: #6b8f63;
+  --accent: #1daa61;
+  --accent-fg: #ffffff;
+  --chip-bg: #ffffff;
+  --chip-fg: #5e5e5e;
+  --sys-bg: #ffffff;
+  --sys-fg: #5e5e5e;
+  --enc-bg: #fdf4c5;
+  --enc-fg: #54656f;
+  --box-in: #f5f6f6;
+  --box-out: #c8eec0;
+  --link: #027eb5;
+  --input-bg: #ffffff;
+  --input-ph: #8e8e93;
+  --input-ic: #1daa61;
+  --footer-bg: #f6f6f6;
+  --divider: #e5e5ea;
+  --list-bg: #ffffff;
+  --list-hover: #f2f2f7;
+  --list-active: #e5e5ea;
+  --search-bg: #eeeeef;
+  --panel-bg: #f2f2f7;
+  --card-bg: #ffffff;
+  --wave: #c0c4c4;
+  --wave-out: #a6c6a6;
+  --wave-on: #53bdeb;
+  --bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --hl: #fff1a8;
+  --flash: rgba(0, 0, 0, 0.07);
+  --fab-bg: #ffffff;
+  --chip-on-bg: #d9fdd3;
+  --chip-on-fg: #15603e;
+}
