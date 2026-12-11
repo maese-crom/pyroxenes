@@ -111,6 +111,13 @@ function detectOrder(raws: Raw[]): Order {
 const SYSTEM_HINT =
   /(cambió|añadió|eliminó|salió|creó|se unió|cifrad|changed|added|removed|left|created|joined|encrypt|alterou|adicionou|saiu|criou|a modifié|a ajouté|hat .* geändert|ha cambiato)/i
 
+/** Asistentes que escriben en el chat sin ser participantes. */
+const BOT = /^meta ai$/i
+
+/** Avisos que sólo existen en grupos: delatan un grupo aunque sólo escriban dos. */
+const GROUP_HINT =
+  /\b(?:grupo|group|groupe|gruppe|gruppo)\b|te añadió|añadió a\b|añadiste a\b|te eliminó|eliminó a\b|added you|\badded\b|removed you|se unió usando|joined using|salió\.?$|\bleft\.?$|cambió el asunto|changed the subject|adicionou|saiu\.?$/i
+
 // ---------- Clasificación del cuerpo ----------
 
 const EDITED_RE = /\s*<([^<>]{4,60})>\s*$/
@@ -263,14 +270,34 @@ export function parseChat(text: string): ParsedChat {
     if (!author && c.kind === 'text') {
       c = { kind: ENCRYPTION.test(c.text ?? '') ? 'encryption' : 'system', text: c.text }
     }
-    if (author && !participants.includes(author)) participants.push(author)
+    // Meta AI firma sus respuestas, pero no es un participante ni se puede elegir como «yo».
+    if (author && !BOT.test(author) && !participants.includes(author)) participants.push(author)
     messages.push({ id: messages.length, ts: toTs(r, order), author, ...c })
   })
 
   // Los adjuntos se resuelven por extensión; el importador puede corregirlos.
   for (let i = 0; i < messages.length; i++) messages[i] = resolveAttachment(messages[i])
 
-  return { messages, participants, format, dateOrder: order }
+  const groupHint = messages.some((m) => m.kind === 'system' && GROUP_HINT.test(m.text ?? ''))
+  return { messages, participants, format, dateOrder: order, groupHint }
+}
+
+/**
+ * En un grupo no sabemos quién exportó. Los avisos hablan de él en segunda
+ * persona («Fijaste», «Te añadió»), así que quien sale como sujeto de un aviso
+ * no es él. Si sólo queda un candidato, ése es; si no, que elija el usuario.
+ */
+export function guessGroupExporter(messages: Msg[], participants: string[]): string | null {
+  const longestFirst = [...participants].sort((a, b) => b.length - a.length)
+  const named = new Set<string>()
+  for (const m of messages) {
+    if (m.kind !== 'system' || !m.text) continue
+    const t = m.text.replace(/^[‎\s]+/, '')
+    const who = longestFirst.find((p) => t.startsWith(`${p} `))
+    if (who) named.add(who)
+  }
+  const left = participants.filter((p) => !named.has(p))
+  return left.length === 1 ? left[0] : null
 }
 
 /** Nombre del chat a partir del nombre del .txt o del .zip exportado. */

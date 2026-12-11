@@ -15,10 +15,12 @@ const S = l10n({
     whoAreYou: '¿Quién eres tú?',
     whoHint: 'Tus mensajes salen a la derecha, en verde.',
     contactName: 'Nombre del contacto',
+    groupName: 'Nombre del grupo',
     status: 'Texto bajo el nombre',
     statusHint: 'Opcional. Por ejemplo: «en línea» o «últ. vez hoy a las 21:50».',
     nothing: '(nada)',
     contactPhoto: 'Foto del contacto',
+    groupPhoto: 'Foto del grupo',
     yourPhoto: 'Tu foto',
     yourPhotoHint: 'Aparece en tus notas de voz.',
     wallpaper: 'Fondo de pantalla del chat',
@@ -55,10 +57,12 @@ const S = l10n({
     whoAreYou: 'Who are you?',
     whoHint: 'Your messages appear on the right, in green.',
     contactName: 'Contact name',
+    groupName: 'Group name',
     status: 'Text under the name',
     statusHint: 'Optional. For example: “online” or “last seen today at 9:50 PM”.',
     nothing: '(none)',
     contactPhoto: 'Contact photo',
+    groupPhoto: 'Group photo',
     yourPhoto: 'Your photo',
     yourPhotoHint: 'Shown on your voice messages.',
     wallpaper: 'Chat wallpaper',
@@ -147,13 +151,13 @@ export function Settings({ data, skin }: { data: ChatData; skin: Skin }) {
             ))}
           </div>
         </Field>
-        <Field label={t.contactName}>
+        <Field label={chat.isGroup ? t.groupName : t.contactName}>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => save({ contactName: name.trim() || chat.title })} />
         </Field>
         <Field label={t.status} hint={t.statusHint}>
           <input className="field" value={status} placeholder={t.nothing} onChange={(e) => setStatus(e.target.value)} onBlur={() => save({ status: status.trim() })} />
         </Field>
-        <Field label={t.contactPhoto}>
+        <Field label={chat.isGroup ? t.groupPhoto : t.contactPhoto}>
           <div className="setup-photo">
             <Avatar blob={chat.avatar} size={56} group={chat.isGroup} />
             <PhotoPicker value={chat.avatar} onChange={(b) => save({ avatar: b })} />

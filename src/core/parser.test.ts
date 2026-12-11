@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { classify, parseChat, resolveAttachment, titleFromFileName } from './parser'
+import { classify, guessGroupExporter, parseChat, resolveAttachment, titleFromFileName } from './parser'
 import { isCallError, isNoAnswer } from './calls'
 
 const ANDROID = [
@@ -184,6 +184,76 @@ describe('parser iPhone (es, registro de llamadas)', () => {
     expect(isNoAnswer(undefined)).toBe(false)
     expect(isCallError('Error en la llamada')).toBe(true)
     expect(isCallError('4 min')).toBe(false)
+  })
+})
+
+describe('grupos', () => {
+  const GROUP_ANDROID = [
+    '1/3/25, 10:00 - Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas en este chat pueden leerlos.',
+    '1/3/25, 10:00 - ‎Ana creó el grupo "Familia"',
+    '1/3/25, 10:01 - ‎Ana te añadió',
+    '1/3/25, 10:02 - Ana: Hola a todos',
+    '1/3/25, 10:03 - Luis: Buenas',
+    '1/3/25, 10:04 - Pepe: @Meta AI ¿qué tiempo hace?',
+    '1/3/25, 10:04 - Meta AI: Soleado',
+    '1/3/25, 10:05 - +34 600 11 22 33: Soy el primo',
+    '1/3/25, 10:06 - ‎Ana cambió el ícono de este grupo.',
+    '1/3/25, 10:07 - Ana: Otra vez yo',
+  ].join('\n')
+
+  it('Meta AI escribe pero no es participante', () => {
+    const chat = parseChat(GROUP_ANDROID)
+    expect(chat.participants).toEqual(['Ana', 'Luis', 'Pepe', '+34 600 11 22 33'])
+    const bot = chat.messages.find((m) => m.text === 'Soleado')
+    expect(bot?.author).toBe('Meta AI')
+    expect(chat.groupHint).toBe(true)
+    expect(chat.messages.filter((m) => m.kind === 'system')).toHaveLength(3)
+  })
+
+  it('reconoce un grupo en el que sólo escriben dos', () => {
+    const chat = parseChat(
+      ['1/3/25, 10:00 - ‎Ana creó el grupo "Dos"', '1/3/25, 10:01 - Ana: Hola', '1/3/25, 10:02 - Luis: Hola'].join('\n'),
+    )
+    expect(chat.participants).toEqual(['Ana', 'Luis'])
+    expect(chat.groupHint).toBe(true)
+  })
+
+  it('un chat individual no parece un grupo', () => {
+    expect(parseChat(ANDROID).groupHint).toBe(false)
+    const chat = parseChat(
+      [
+        '1/3/25, 10:00 - Ana cambió su número de teléfono a uno nuevo. Toca para enviar un mensaje o añadir el número nuevo.',
+        '1/3/25, 10:01 - Ana: Hola',
+        '1/3/25, 10:02 - Luis: Hola',
+        '1/3/25, 10:03 - Meta AI: Hola',
+      ].join('\n'),
+    )
+    expect(chat.groupHint).toBe(false)
+    expect(chat.participants).toEqual(['Ana', 'Luis'])
+  })
+
+  it('iPhone: los avisos van firmados por el grupo y no cuentan como participante', () => {
+    const chat = parseChat(
+      [
+        '[1/3/25, 10:00:00] Familia: ‎Los mensajes y las llamadas están cifrados de extremo a extremo.',
+        '[1/3/25, 10:00:01] Familia: ‎Ana creó el grupo "Familia"',
+        '[1/3/25, 10:00:02] Familia: ‎Ana te añadió',
+        '[1/3/25, 10:02:00] Ana: Hola a todos',
+        '[1/3/25, 10:03:00] Luis: Buenas',
+      ].join('\n'),
+    )
+    expect(chat.participants).toEqual(['Ana', 'Luis'])
+    expect(chat.groupHint).toBe(true)
+  })
+
+  it('adivina quién exportó sólo si los avisos dejan un candidato', () => {
+    const chat = parseChat(GROUP_ANDROID)
+    // Ana sale como sujeto de los avisos; quedan Luis, Pepe y el número: no se sabe.
+    expect(guessGroupExporter(chat.messages, chat.participants)).toBeNull()
+    expect(guessGroupExporter(chat.messages, ['Ana', 'Luis'])).toBe('Luis')
+    // «Ana María» no debe confundirse con «Ana».
+    const am = parseChat(['1/3/25, 10:00 - ‎Ana María creó el grupo "X"', '1/3/25, 10:01 - Ana: Hola', '1/3/25, 10:02 - Ana María: Hola'].join('\n'))
+    expect(guessGroupExporter(am.messages, am.participants)).toBe('Ana')
   })
 })
 

@@ -3,7 +3,7 @@ import { mediaKey, putChat, putMedia, putMessages } from './db'
 import { l10n } from './i18n'
 import { extOf, kindForFile, mimeFor, sniffExt } from './kinds'
 import { imageInfo, opusDuration, pdfPages } from './mediaInfo'
-import { isHeaderLine, parseChat, resolveAttachment, titleFromFileName } from './parser'
+import { guessGroupExporter, isHeaderLine, parseChat, resolveAttachment, titleFromFileName } from './parser'
 import type { ChatMeta, MediaMeta, Msg } from './types'
 
 export interface ImportProgress {
@@ -125,8 +125,14 @@ export async function importExport(file: File, onProgress: (p: ImportProgress) =
 
     const title = titleFromFileName(baseName(chatEntry.filename)) || titleFromFileName(file.name)
     const participants = parsed.participants
-    // Quien exporta suele ser el participante que no da nombre al chat.
-    const exporter = participants.length === 2 ? (participants.find((p) => p !== title) ?? participants[0]) : null
+    // Un grupo en el que sólo escriben dos se reconoce por sus avisos.
+    const isGroup = participants.length > 2 || parsed.groupHint
+    // En un chat individual, quien exporta suele ser el participante que no da nombre al chat.
+    const exporter = isGroup
+      ? guessGroupExporter(messages, participants)
+      : participants.length === 2
+        ? (participants.find((p) => p !== title) ?? participants[0])
+        : null
     const others = participants.filter((p) => p !== exporter)
     const visible = messages.filter((m) => m.kind !== 'empty')
     const lastMsg = visible[visible.length - 1]
@@ -138,9 +144,9 @@ export async function importExport(file: File, onProgress: (p: ImportProgress) =
       format: parsed.format,
       participants,
       me: exporter,
-      contactName: participants.length > 2 ? title : (others[0] ?? title),
+      contactName: isGroup ? title : (others[0] ?? title),
       status: '',
-      isGroup: participants.length > 2,
+      isGroup,
       count: visible.length,
       firstTs: visible[0]?.ts ?? Date.now(),
       lastTs: visible[visible.length - 1]?.ts ?? Date.now(),

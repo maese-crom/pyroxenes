@@ -16,6 +16,7 @@ const S = l10n({
     contactName: '¿Cómo se llama el contacto?',
     contactHint: 'El nombre que aparece arriba del chat, tal y como lo tenías guardado.',
     contactPhoto: 'Foto del contacto',
+    groupPhoto: 'Foto del grupo',
     open: 'Abrir conversación',
   },
   en: {
@@ -27,6 +28,7 @@ const S = l10n({
     contactName: "What's the contact's name?",
     contactHint: 'The name shown at the top of the chat, the way you had it saved.',
     contactPhoto: 'Contact photo',
+    groupPhoto: 'Group photo',
     open: 'Open conversation',
   },
 })
@@ -35,7 +37,8 @@ const S = l10n({
 export function SetupScreen({ data }: { data: ChatData }) {
   const { chat } = data
   const t = S()
-  const [me, setMe] = useState(chat.me ?? chat.participants[0] ?? null)
+  // En un grupo no se marca a nadie si no sabemos quién exportó: mejor que elija.
+  const [me, setMe] = useState(chat.me ?? (chat.isGroup ? null : (chat.participants[0] ?? null)))
   const others = chat.participants.filter((p) => p !== me)
   const [name, setName] = useState(chat.contactName)
   const [nameTouched, setNameTouched] = useState(false)
@@ -86,7 +89,7 @@ export function SetupScreen({ data }: { data: ChatData }) {
           </>
         )}
 
-        <h2>{t.contactPhoto}</h2>
+        <h2>{chat.isGroup ? t.groupPhoto : t.contactPhoto}</h2>
         <div className="setup-photo">
           <Avatar blob={avatar} size={72} group={chat.isGroup} />
           <PhotoPicker value={avatar} onChange={setAvatar} />

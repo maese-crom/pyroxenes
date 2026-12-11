@@ -64,6 +64,8 @@ export interface ParsedChat {
   participants: string[]
   format: 'android' | 'ios'
   dateOrder: 'DMY' | 'MDY' | 'YMD'
+  /** Hay avisos que sólo salen en grupos («creó el grupo», «te añadió»…). */
+  groupHint: boolean
 }
 
 export interface ChatMeta {

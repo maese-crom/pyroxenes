@@ -33,6 +33,14 @@ import {
 import { Menu, type MenuItem } from './Menu'
 import { doodleUrl } from './wallpaper'
 
+/** Como en WhatsApp: los demás por orden alfabético (los números al final) y «Tú» el último. */
+function memberList(participants: string[], me: string | null, you: string): string {
+  const coll = new Intl.Collator(locale())
+  const isNum = (p: string) => Number(/^\+?\d/.test(p))
+  const others = participants.filter((p) => p !== me).sort((a, b) => isNum(a) - isNum(b) || coll.compare(a, b))
+  return [...others, ...(me ? [you] : [])].join(', ')
+}
+
 const S = l10n({
   es: {
     contactInfo: 'Info. del contacto',
@@ -48,6 +56,7 @@ const S = l10n({
     next: 'Siguiente',
     back: 'Atrás',
     iosSub: 'toca aquí para ver la info. del contacto',
+    you: 'Tú',
     menu: 'Menú',
     toBottom: 'Ir al final',
     typeMessage: 'Escribe un mensaje',
@@ -71,6 +80,7 @@ const S = l10n({
     next: 'Next',
     back: 'Back',
     iosSub: 'tap here for contact info',
+    you: 'You',
     menu: 'Menu',
     toBottom: 'Scroll to bottom',
     typeMessage: 'Type a message',
@@ -253,7 +263,7 @@ export function ChatView({ data, skin, onBack }: { data: ChatData; skin: Skin; o
     : { backgroundImage: doodleUrl(dark ? 'rgba(255,255,255,0.055)' : 'rgba(80,60,40,0.10)') }
 
   const name = chat.contactName || chat.title
-  const sub = chat.status || (chat.isGroup ? chat.participants.join(', ') : '')
+  const sub = chat.status || (chat.isGroup ? memberList(chat.participants, chat.me, S().you) : '')
 
   return (
     <ChatContext.Provider value={ctx}>
