@@ -1,89 +1,90 @@
-# Chats — recreación de conversaciones de WhatsApp
+# Chats — WhatsApp conversation recreation
 
-Web que carga el `.zip` de la función oficial **Exportar chat** de WhatsApp y muestra la
-conversación con el aspecto de WhatsApp: **Android** o **iPhone** en el móvil y
-**WhatsApp Web** en pantallas anchas (≥ 900 px).
+**English** · [Español](README.es.md)
 
-Todo se procesa en el navegador: el chat, las fotos y los audios se guardan en el propio
-dispositivo (IndexedDB) y no se suben a ningún servidor. Se puede instalar como app
-(PWA) y funciona sin conexión.
+A web app that loads the `.zip` from WhatsApp's official **Export chat** feature and shows the
+conversation looking like WhatsApp: **Android** or **iPhone** on mobile and **WhatsApp Web**
+on wide screens (≥ 900 px).
 
-La interfaz está en **español** e **inglés**. En automático usa el idioma del navegador; se
-puede cambiar en «Ajustes de la recreación» o, antes de cargar ningún chat, con el enlace de
-arriba a la derecha. Los mensajes se muestran tal y como vienen en el export, y el parser
-entiende exports hechos con WhatsApp en varios idiomas (fechas de EE. UU. con AM/PM incluidas).
-Los textos de cada pantalla están junto a su código, en `l10n({ es, en })` (`src/core/i18n.ts`).
+Everything is processed in the browser: the chat, photos and voice messages are stored on the
+device itself (IndexedDB) and never uploaded to any server. It can be installed as an app
+(PWA) and works offline.
 
-## Uso
+The interface is available in **English** and **Spanish**. On automatic it follows the
+browser's language; it can be changed in "Recreation settings" or, before any chat is loaded,
+with the link at the top right. Messages are shown exactly as they come in the export, and the
+parser understands exports made with WhatsApp in several languages (including US dates with
+AM/PM). Each screen's strings live next to its code, in `l10n({ es, en })` (`src/core/i18n.ts`).
+
+## Usage
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm run build        # genera dist/ (estático, se puede servir desde cualquier hosting)
+npm run build        # builds dist/ (static, can be served from any hosting)
 ```
 
-Para desarrollar con un export de prueba sin elegir el archivo cada vez:
+To develop with a test export without picking the file every time:
 
 ```bash
-DEV_EXPORT="/ruta/al/Chat de WhatsApp con X.zip" npm run dev
+DEV_EXPORT="/path/to/WhatsApp Chat with X.zip" npm run dev
 ```
 
-y en la pantalla de importación aparece «Cargar export de prueba (desarrollo)».
+and the import screen shows "Load test export (development)".
 
-## Cargar desde un enlace de Google Drive
+## Loading from a Google Drive link
 
-Además de elegir el `.zip`, se puede pegar el enlace de un archivo de Drive compartido como
-«Cualquier persona con el enlace». La pantalla genera también un **enlace directo**
-(`…/#/importar?drive=<id>`) que abre la web con un único botón, «Cargar conversación». Si esa
-conversación ya está cargada en el dispositivo, la abre directamente.
+Besides choosing the `.zip`, you can paste the link to a Drive file shared as "Anyone with the
+link". The screen also generates a **direct link** (`…/#/importar?drive=<id>`) that opens the
+site with a single "Load conversation" button. If that conversation is already loaded on the
+device, it opens it straight away.
 
-Drive no deja que otra web lea sus descargas normales (CORS), así que se usa la API de Drive
-con una clave. La descarga va de Google al navegador, sin servidor propio. Sin clave, la
-opción no aparece.
+Drive doesn't let other sites read its normal downloads (CORS), so the Drive API is used with
+a key. The download goes from Google to the browser, with no server of our own. Without a key,
+the option doesn't appear.
 
-Crear la clave (gratis, no hace falta tarjeta):
+Creating the key (free, no card needed):
 
-1. En <https://console.cloud.google.com/projectcreate> crea un proyecto (p. ej. `pyroxenes`).
-2. Con ese proyecto elegido, abre
-   <https://console.cloud.google.com/apis/library/drive.googleapis.com> y pulsa **Habilitar**.
-3. En <https://console.cloud.google.com/apis/credentials>: **Crear credenciales › Clave de API**.
-   Si ofrece vincularla a una cuenta de servicio, déjalo sin marcar.
-4. Edita la clave:
-   - **Restricciones de aplicaciones › Sitios web**, añade `https://pyroxenes.bokerontech.com/*`
-     y, para probar en local, `http://127.0.0.1:5199/*` y `http://localhost:5173/*`.
-   - **Restricciones de API › Restringir clave** y marca solo **Google Drive API**.
-5. Copia `.env.example` como `.env.local` y pon la clave en `VITE_GDRIVE_API_KEY`.
-   La clave acaba dentro del JavaScript publicado (es lo normal en claves de navegador): lo
-   que la protege son las restricciones del paso 4.
+1. At <https://console.cloud.google.com/projectcreate> create a project (e.g. `pyroxenes`).
+2. With that project selected, open
+   <https://console.cloud.google.com/apis/library/drive.googleapis.com> and click **Enable**.
+3. At <https://console.cloud.google.com/apis/credentials>: **Create credentials › API key**.
+   If it offers to bind it to a service account, leave that unchecked.
+4. Edit the key:
+   - **Application restrictions › Websites**: add `https://pyroxenes.bokerontech.com/*`
+     and, for local testing, `http://127.0.0.1:5199/*` and `http://localhost:5173/*`.
+   - **API restrictions › Restrict key**: tick only **Google Drive API**.
+5. Copy `.env.example` to `.env.local` and put the key in `VITE_GDRIVE_API_KEY`.
+   The key ends up inside the published JavaScript (that's normal for browser keys): what
+   protects it are the restrictions from step 4.
 
-Privacidad: mientras el enlace esté compartido, cualquiera que lo tenga puede descargar el
-chat. Cuando la conversación esté cargada en el móvil, deja de compartir el archivo o bórralo.
+Privacy: while the link is shared, anyone who has it can download the chat. Once the
+conversation is loaded on the phone, stop sharing the file or delete it.
 
-## Comprobaciones
+## Checks
 
 `npm run typecheck`, `npm run lint`, `npm test`
-(`REAL_EXPORT_TXT=/ruta/chat.txt npm test` prueba además el parser con un `.txt` real).
+(`REAL_EXPORT_TXT=/path/chat.txt npm test` also runs the parser against a real `.txt`).
 
-## Qué entiende del export
+## What it understands from the export
 
-- Formatos Android (`6/3/21, 10:15 - Autor: …`) e iPhone (`[6/3/21, 10:15:22] Autor: …`),
-  orden día/mes o mes/día detectado, 24 h o a. m./p. m., textos en es/en/pt/fr/de/it.
-- Texto con formato (`*negrita*`, `_cursiva_`, `~tachado~`, código, citas, listas), enlaces,
-  emails y teléfonos; emojis grandes.
-- Fotos (álbum con 4+ seguidas), vídeos, GIF, stickers, notas de voz (forma de onda real,
-  velocidad, reproducción encadenada), audios, documentos (nº de páginas de PDF), contactos
-  (.vcf), ubicaciones, ubicación en tiempo real, encuestas, llamadas perdidas, mensajes
-  eliminados y editados, visualización única, avisos del sistema y multimedia omitida.
+- Android (`6/3/21, 10:15 - Author: …`) and iPhone (`[6/3/21, 10:15:22] Author: …`) formats,
+  day/month or month/day order detected, 24 h or AM/PM, system texts in es/en/pt/fr/de/it.
+- Formatted text (`*bold*`, `_italic_`, `~strikethrough~`, code, quotes, lists), links,
+  emails and phone numbers; large emoji.
+- Photos (album for 4+ in a row), videos, GIFs, stickers, voice messages (real waveform,
+  speed, chained playback), audio files, documents (PDF page count), contacts (.vcf),
+  locations, live location, polls, missed calls and the iPhone call log, deleted and edited
+  messages, view once, system notices and omitted media.
 
-## Lo que el export oficial no incluye
+## What the official export doesn't include
 
-Respuestas citadas, reacciones, estado de lectura real y previsualizaciones de enlaces no
-vienen en el `.txt`, así que no se pueden recrear. Los mensajes con cuerpo vacío
-(normalmente registros de llamadas) se ocultan.
+Quoted replies, reactions, real read status and link previews aren't in the `.txt`, so they
+can't be recreated. Messages with an empty body are hidden.
 
-## Estructura
+## Structure
 
-- `src/core/` — parser, importador del zip, IndexedDB, audio, fechas, rutas, preferencias.
-- `src/ui/` — componentes (burbujas, conversación, lista, paneles, visor).
-- `src/styles/` — `tokens.css` (colores por aspecto y tema), `chat.css`, `screens.css`,
+- `src/core/` — parser, zip importer, IndexedDB, audio, dates, routes, preferences, i18n.
+- `src/ui/` — components (bubbles, conversation, list, panels, viewer).
+- `src/styles/` — `tokens.css` (colours per look and theme), `chat.css`, `screens.css`,
   `web.css`, `ios.css`.
