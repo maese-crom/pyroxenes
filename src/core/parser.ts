@@ -124,7 +124,9 @@ const EDITED_RE = /\s*<([^<>]{4,60})>\s*$/
 const EDITED_WORD = /(edit|modific|bearbeit)/i
 const ATTACH_ANDROID =
   /^(.+?)\s\((?:archivo adjunto|file attached|arquivo anexado|fichier joint|datei angehängt|file allegato|dosya ekli)\)$/i
-const ATTACH_IOS = /^<(?:adjunto|attached|anexo|anexado|pièce jointe|anhang|allegato|ek):\s*(.+)>$/i
+const ATTACH_IOS = /<(?:adjunto|attached|anexo|anexado|pièce jointe|anhang|allegato|ek):\s*([^<>\n]+)>/i
+/** Documento de iPhone: «Factura.pdf • 3 páginas» delante del adjunto. */
+const DOC_META = /^(.+?)\s*•(?:\s*\d+\s+\p{L}+)?$/u
 const OMITTED_ANDROID = /^<[^<>]*(?:omitid|omitted|ocult|omis|ausgeschlossen|omess|weggelassen)[^<>]*>$/i
 const OMITTED_IOS =
   /^(?:(.*?)\s*)?\b(imagen|image|foto|photo|audio|video|vídeo|sticker|gif|documento|document|tarjeta de contacto|contact card)\s+(?:omitid[oa]|omitted|ocult[oa])$/i
@@ -167,7 +169,8 @@ export function classify(rawBody: string): Classified {
   let body = rawBody.replace(BIDI, '')
   let edited: boolean | undefined
   const em = EDITED_RE.exec(body)
-  if (em && EDITED_WORD.test(em[1])) {
+  // Un adjunto de iPhone («<adjunto: foto-editada.jpg>») no es la marca de editado.
+  if (em && EDITED_WORD.test(em[1]) && !ATTACH_IOS.test(em[0])) {
     edited = true
     body = body.slice(0, em.index)
   }
@@ -178,8 +181,18 @@ export function classify(rawBody: string): Classified {
   const first = lines[0].trim()
   const rest = lines.slice(1).join('\n').trim() || undefined
 
-  let m = ATTACH_ANDROID.exec(first) ?? ATTACH_IOS.exec(first)
+  let m = ATTACH_ANDROID.exec(first)
   if (m) return out({ kind: 'attachment', file: m[1].trim(), text: rest })
+  // iPhone pone en la misma línea, delante del adjunto, el pie de foto o
+  // (en documentos) «nombre • 3 páginas». Lo que lo rodea es su texto.
+  m = ATTACH_IOS.exec(body)
+  if (m) {
+    const around = [body.slice(0, m.index), body.slice(m.index + m[0].length)]
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join('\n')
+    return out({ kind: 'attachment', file: m[1].trim(), text: around || undefined })
+  }
 
   if (OMITTED_ANDROID.test(first)) return out({ kind: 'omitted', omitted: 'media', text: rest })
   m = OMITTED_IOS.exec(first)
@@ -224,13 +237,18 @@ export function resolveAttachment(m: Msg, realExt?: string): Msg {
   const kind: Kind = kindForFile(m.file, ext)
   const res: Msg = { ...m, kind }
   if (kind === 'document') {
-    const base = m.file.replace(/\.[^.]*$/, '')
-    const t = m.text?.trim()
-    if (t && (t.toLowerCase() === m.file.toLowerCase() || t.toLowerCase() === base.toLowerCase())) {
-      res.title = t.toLowerCase() === m.file.toLowerCase() ? t : `${t}.${ext}`
+    // En el zip de iPhone el nombre lleva delante un número: «00005319-Factura.pdf».
+    const shown = m.file.replace(/^\d{8}-/, '')
+    const base = shown.replace(/\.[^.]*$/, '')
+    let t = m.text?.trim()
+    const meta = t && !t.includes('\n') ? DOC_META.exec(t) : null
+    if (meta) t = meta[1].trim()
+    const lower = t?.toLowerCase()
+    if (t && (meta || lower === shown.toLowerCase() || lower === base.toLowerCase())) {
+      res.title = lower === base.toLowerCase() && lower !== shown.toLowerCase() ? `${t}.${ext}` : t
       delete res.text
     } else {
-      res.title = /\.$/.test(m.file) || !extOf(m.file) ? `${base}.${ext}` : m.file
+      res.title = /\.$/.test(shown) || !extOf(shown) ? `${base}.${ext}` : shown
     }
   }
   return res

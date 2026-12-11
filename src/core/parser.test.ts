@@ -187,6 +187,42 @@ describe('parser iPhone (es, registro de llamadas)', () => {
   })
 })
 
+describe('parser iPhone (es, adjuntos con texto delante)', () => {
+  const chat = parseChat(
+    [
+      '[17/1/25, 17:20:00] Ana: ‎Factura.pdf • ‎3 páginas ‎<adjunto: 00005319-Factura.pdf>',
+      '[18/1/25, 9:27:00] Ana: También hay 3 más ‎<adjunto: 00005325-PHOTO-2025-01-18-09-27-16.jpg>',
+      '[18/1/25, 9:28:00] Luis: ‎<adjunto: 00005326-PHOTO-2025-01-18-09-28-00.jpg>',
+      '[18/1/25, 9:29:00] Luis: Primera línea',
+      'segunda ‎<adjunto: 00005327-VIDEO-2025-01-18-09-29-00.mp4>',
+      '[18/1/25, 9:30:00] Ana: ‎Notas.docx ‎<adjunto: 00005328-Notas.docx>',
+      '[18/1/25, 9:31:00] Ana: ‎<adjunto: 00005329-Contrato.pdf>',
+      '[18/1/25, 9:32:00] Ana: ‎<adjunto: 00005330-foto-editada.jpg>',
+    ].join('\n'),
+  )
+  const [doc, captioned, plain, multi, docx, bare, edited] = chat.messages
+
+  it('reconoce el adjunto aunque lleve texto delante', () => {
+    expect(chat.messages.map((m) => m.kind)).toEqual(['document', 'image', 'image', 'video', 'document', 'document', 'image'])
+  })
+
+  it('documentos: el nombre que se ve, sin el número del zip ni «• 3 páginas»', () => {
+    expect(doc).toMatchObject({ file: '00005319-Factura.pdf', title: 'Factura.pdf' })
+    expect(doc.text).toBeUndefined()
+    expect(docx).toMatchObject({ title: 'Notas.docx' })
+    expect(docx.text).toBeUndefined()
+    expect(bare).toMatchObject({ title: 'Contrato.pdf' })
+  })
+
+  it('fotos y vídeos: el texto de delante es el pie', () => {
+    expect(captioned).toMatchObject({ file: '00005325-PHOTO-2025-01-18-09-27-16.jpg', text: 'También hay 3 más' })
+    expect(plain.text).toBeUndefined()
+    expect(multi.text).toBe('Primera línea\nsegunda')
+    expect(edited).toMatchObject({ file: '00005330-foto-editada.jpg' })
+    expect(edited.edited).toBeUndefined()
+  })
+})
+
 describe('grupos', () => {
   const GROUP_ANDROID = [
     '1/3/25, 10:00 - Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas en este chat pueden leerlos.',
