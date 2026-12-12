@@ -8,6 +8,8 @@ coverage/
 !.env.example
 # Nunca versionar exports reales ni datos privados
 *.zip
+# …salvo el chat de ejemplo de la demo, inventado (scripts/demo/make_demo.py)
+!public/demo/*.zip
 exports/
 fixtures/private/
 # Enlace local con el proyecto de Vercel

@@ -9,6 +9,7 @@ import {
   type DriveProgress,
   type DriveRef,
 } from '../core/drive'
+import { demoSource, fetchDemo } from '../core/demo'
 import { l10n, useLang } from '../core/i18n'
 import { importExport, type ImportProgress } from '../core/importer'
 import { formatSize } from '../core/kinds'
@@ -161,6 +162,11 @@ export function ImportScreen() {
     if (already) go(chatPath(already.id, already.setupDone ? '' : 'configurar'), true)
   }, [already])
 
+  // Demo (#/demo): el chat de ejemplo, cargado una sola vez por idioma.
+  const demo = route.view === 'demo'
+  const demoChat = demo ? chats?.find((c) => c.sourceName === demoSource(lang)) : undefined
+  const demoStarted = useRef(false)
+
   const run = async (file: File, extra?: Partial<ChatMeta>) => {
     setError(null)
     if (!/\.zip$/i.test(file.name) && file.type !== 'application/zip') {
@@ -171,7 +177,7 @@ export function ImportScreen() {
       const id = await importExport(file, setProgress)
       if (extra) await updateChat(id, extra)
       await refreshChats()
-      go(chatPath(id, 'configurar'), true)
+      go(chatPath(id, extra?.setupDone ? '' : 'configurar'), true)
     } catch (e) {
       setError(errText(e))
     } finally {
@@ -196,6 +202,22 @@ export function ImportScreen() {
     }
     await run(file, { driveId: ref.id })
   }
+
+  useEffect(() => {
+    if (!demo || !chats) return
+    if (demoChat) return go(chatPath(demoChat.id), true)
+    if (demoStarted.current) return
+    demoStarted.current = true
+    setProgress({ phase: 'abriendo', done: 0, total: 1 })
+    fetchDemo(lang)
+      .then(({ file, extra }) => run(file, extra))
+      .catch((e: unknown) => {
+        setProgress(null)
+        setError(errText(e))
+      })
+    // `run` cambia en cada render; sólo importa cuándo hay que empezar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo, chats, demoChat, lang])
 
   const typed = link.trim() ? parseDriveLink(link) : null
   const direct = typed && !typed.folder ? directLink(typed) : ''
@@ -232,9 +254,11 @@ export function ImportScreen() {
     if (f) void run(f)
   }
 
-  const pct = progress && progress.total ? Math.round((progress.done / progress.total) * 100) : 0
+  // En la demo, el progreso se ve desde el primer momento (no la pantalla de importar).
+  const shown: ImportProgress | null = progress ?? (demo && !error ? { phase: 'abriendo', done: 0, total: 1 } : null)
+  const pct = shown && shown.total ? Math.round((shown.done / shown.total) * 100) : 0
   const dlPct = dl && dl.total ? Math.round((dl.loaded / dl.total) * 100) : 0
-  const busy = !!(progress || dl)
+  const busy = !!(shown || dl)
 
   return (
     <div className="import" onDragOver={(e) => (e.preventDefault(), setDrag(true))} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
@@ -264,16 +288,16 @@ export function ImportScreen() {
               {t.cancel}
             </button>
           </div>
-        ) : progress ? (
+        ) : shown ? (
           <div className="import-progress">
             <div className="spinner" />
-            <p className="import-phase">{t.phase[progress.phase]}</p>
-            {progress.phase === 'multimedia' && (
+            <p className="import-phase">{t.phase[shown.phase]}</p>
+            {shown.phase === 'multimedia' && (
               <>
                 <div className="bar">
                   <span style={{ width: `${pct}%` }} />
                 </div>
-                <p className="import-count">{t.files(progress.done, progress.total)}</p>
+                <p className="import-count">{t.files(shown.done, shown.total)}</p>
               </>
             )}
             <p className="import-note">{t.local}</p>

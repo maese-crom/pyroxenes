@@ -178,7 +178,8 @@ export function App() {
 
   let content: ReactNode
   if (chats === undefined) content = <Splash />
-  else if (route.view === 'import' || chats.length === 0) content = <ImportScreen key={route.arg ?? ''} />
+  else if (route.view === 'import' || route.view === 'demo' || chats.length === 0)
+    content = <ImportScreen key={route.view === 'demo' ? 'demo' : (route.arg ?? '')} />
   else if (skin === 'web') content = <WebShell route={route} data={data} />
   else content = <MobileShell route={route} data={data} skin={skin} />
 

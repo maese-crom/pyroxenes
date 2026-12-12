@@ -10,10 +10,11 @@ import { useSyncExternalStore } from 'react'
  *   #/c/<id>/ver/<msgId>    visor de foto/vídeo
  *   #/importar              importar un export
  *   #/importar?drive=<id>   importar desde un enlace de Google Drive
+ *   #/demo                  cargar y abrir el chat de ejemplo
  */
 export interface Route {
   chatId: string | null
-  view: 'list' | 'chat' | 'info' | 'media' | 'settings' | 'viewer' | 'import' | 'setup'
+  view: 'list' | 'chat' | 'info' | 'media' | 'settings' | 'viewer' | 'import' | 'setup' | 'demo'
   /** Pestaña, id de mensaje o, en `import`, la consulta tras `?`. */
   arg?: string
 }
@@ -23,6 +24,7 @@ export function parseHash(hash: string): Route {
   const qi = raw.indexOf('?')
   const query = qi >= 0 ? raw.slice(qi + 1) : ''
   const parts = (qi >= 0 ? raw.slice(0, qi) : raw).split('/').filter(Boolean).map(decodeURIComponent)
+  if (parts[0] === 'demo') return { chatId: null, view: 'demo' }
   if (parts[0] === 'importar') return query ? { chatId: null, view: 'import', arg: query } : { chatId: null, view: 'import' }
   if (parts[0] !== 'c' || !parts[1]) return { chatId: null, view: 'list' }
   const chatId = parts[1]
