@@ -68,6 +68,8 @@ describe('driveErrorMessage', () => {
   })
   it('archivo no compartido', () => {
     expect(driveErrorMessage(404, body('notFound'))).toMatch(/Cualquier persona con el enlace/)
+    expect(driveErrorMessage(403, body('ACCESS_DENIED'))).toMatch(/Cualquier persona con el enlace/)
+    expect(driveErrorMessage(400, body('ACCESS_DENIED'))).toMatch(/Cualquier persona con el enlace/)
   })
   it('cuota de descargas', () => {
     expect(driveErrorMessage(403, body('downloadQuotaExceeded'))).toMatch(/limitado las descargas/)

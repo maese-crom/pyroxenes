@@ -118,7 +118,9 @@ export function driveErrorMessage(status: number, body: unknown): string {
   if (has('cannotDownloadAbusiveFile')) return t.abusive
   if (status === 429 || has('rateLimitExceeded', 'userRateLimitExceeded', 'RATE_LIMIT_EXCEEDED'))
     return t.rate
-  if (status === 404 || status === 403 || has('notFound')) return t.notShared
+  // Sin permiso para leerlo: no está compartido como «Cualquier persona con el enlace».
+  if (status === 404 || status === 403 || has('notFound', 'ACCESS_DENIED', 'forbidden', 'insufficientFilePermissions'))
+    return t.notShared
   return t.other(status)
 }
 
