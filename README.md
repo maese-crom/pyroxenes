@@ -2,6 +2,23 @@
 
 **English** · [Español](README.es.md)
 
+Read a WhatsApp conversation that matters to you again, looking just like it did on the phone,
+from nothing more than WhatsApp's own export.
+
+**[▶ Live demo](https://pyroxenes.bokerontech.com/#/demo)**: opens an invented example chat.
+Nothing to install, nothing uploaded.
+
+<p align="center">
+  <img src="docs/screenshots/android.png" alt="Example chat with the Android look" width="250">
+  &nbsp;
+  <img src="docs/screenshots/iphone.png" alt="The same chat with the iPhone look, dark theme" width="250">
+</p>
+<p align="center">
+  <img src="docs/screenshots/web.png" alt="The same chat in the WhatsApp Web layout" width="820">
+</p>
+
+## What it does
+
 A web app that loads the `.zip` from WhatsApp's official **Export chat** feature and shows the
 conversation looking like WhatsApp: **Android** or **iPhone** on mobile and **WhatsApp Web**
 on wide screens (≥ 900 px).
@@ -31,6 +48,18 @@ DEV_EXPORT="/path/to/WhatsApp Chat with X.zip" npm run dev
 ```
 
 and the import screen shows "Load test export (development)".
+
+## The example chat
+
+`/#/demo` loads and opens an example chat. It's invented from start to finish, in English and
+Spanish: the photos and the profile picture are drawn with code, the voice messages use
+macOS's synthetic voices and the recipe PDF is drawn too. To regenerate it (macOS, needs
+ffmpeg and Pillow) and redo the screenshots with the site running:
+
+```bash
+python3 scripts/demo/make_demo.py               # public/demo/{es,en}.zip
+node scripts/demo/screenshots.mjs http://localhost:5173   # docs/screenshots/
+```
 
 ## Loading from a Google Drive link
 
@@ -88,3 +117,10 @@ can't be recreated. Messages with an empty body are hidden.
 - `src/ui/` — components (bubbles, conversation, list, panels, viewer).
 - `src/styles/` — `tokens.css` (colours per look and theme), `chat.css`, `screens.css`,
   `web.css`, `ios.css`.
+- `scripts/demo/` — example chat generator and screenshots.
+
+## Disclaimer
+
+Not affiliated with, endorsed or sponsored by WhatsApp or Meta. WhatsApp is a trademark of
+its owner and is named here only to describe the export this app reads. The app doesn't use
+WhatsApp's logo.

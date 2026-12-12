@@ -2,6 +2,23 @@
 
 [English](README.md) · **Español**
 
+Vuelve a leer una conversación de WhatsApp que te importa, con el aspecto que tenía en el
+móvil, sin más que el export del propio WhatsApp.
+
+**[▶ Demo](https://pyroxenes.bokerontech.com/#/demo)**: abre un chat de ejemplo inventado.
+Sin instalar nada y sin subir nada.
+
+<p align="center">
+  <img src="docs/screenshots/android-es.png" alt="Chat de ejemplo con el aspecto de Android" width="250">
+  &nbsp;
+  <img src="docs/screenshots/iphone-es.png" alt="El mismo chat con el aspecto de iPhone, tema oscuro" width="250">
+</p>
+<p align="center">
+  <img src="docs/screenshots/web-es.png" alt="El mismo chat con el aspecto de WhatsApp Web" width="820">
+</p>
+
+## Qué hace
+
 Web que carga el `.zip` de la función oficial **Exportar chat** de WhatsApp y muestra la
 conversación con el aspecto de WhatsApp: **Android** o **iPhone** en el móvil y
 **WhatsApp Web** en pantallas anchas (≥ 900 px).
@@ -31,6 +48,18 @@ DEV_EXPORT="/ruta/al/Chat de WhatsApp con X.zip" npm run dev
 ```
 
 y en la pantalla de importación aparece «Cargar export de prueba (desarrollo)».
+
+## El chat de ejemplo
+
+`/#/demo` carga y abre un chat de ejemplo. Está inventado de principio a fin, en español e
+inglés: las fotos y la foto de perfil están dibujadas con código, las notas de voz usan las
+voces sintéticas de macOS y el PDF de la receta también está dibujado. Para volver a
+generarlo (macOS, con ffmpeg y Pillow) y rehacer las capturas con la web en marcha:
+
+```bash
+python3 scripts/demo/make_demo.py               # public/demo/{es,en}.zip
+node scripts/demo/screenshots.mjs http://localhost:5173   # docs/screenshots/
+```
 
 ## Cargar desde un enlace de Google Drive
 
@@ -89,3 +118,10 @@ vienen en el `.txt`, así que no se pueden recrear. Los mensajes con cuerpo vac�
 - `src/ui/` — componentes (burbujas, conversación, lista, paneles, visor).
 - `src/styles/` — `tokens.css` (colores por aspecto y tema), `chat.css`, `screens.css`,
   `web.css`, `ios.css`.
+- `scripts/demo/` — generador del chat de ejemplo y de las capturas.
+
+## Aviso
+
+Este proyecto no está afiliado a WhatsApp ni a Meta, ni cuenta con su respaldo o patrocinio.
+WhatsApp es una marca de su propietario y aquí sólo se nombra para describir el export que
+lee la web. La web no usa el logotipo de WhatsApp.
